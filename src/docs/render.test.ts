@@ -43,6 +43,22 @@ describe("docs page head", () => {
     expect(html).toContain('<script src="/theme-init.js"></script>');
   });
 
+  it("describes the page as an article with breadcrumbs, by the author on karthik.nz", () => {
+    const html = render(first);
+    const json = part(html, '<script type="application/ld+json">', "</script>").slice(
+      '<script type="application/ld+json">'.length,
+    );
+    const [crumbs, article] = JSON.parse(json)["@graph"];
+    const url = `https://blinkql.karthik.nz/docs/${first.slug}/`;
+    expect(crumbs.itemListElement.map((c: { item: string }) => c.item)).toEqual([
+      "https://blinkql.karthik.nz/",
+      "https://blinkql.karthik.nz/docs/",
+      url,
+    ]);
+    expect(article).toMatchObject({ "@type": "TechArticle", headline: first.title, url });
+    expect(article.author["@id"]).toBe("https://karthik.nz/#person");
+  });
+
   it("titles the docs home Docs | Blinkql at /docs/", () => {
     const html = render(undefined);
     expect(html).toContain("<title>Docs | Blinkql</title>");

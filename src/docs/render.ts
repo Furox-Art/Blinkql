@@ -203,6 +203,38 @@ export interface DocsPageInput {
   wordmarkSvg: string;
 }
 
+/** schema.org breadcrumbs and article for search and answer engines; the author is the Person on karthik.nz. */
+function structuredData(title: string, description: string, url: string, isHome: boolean): string {
+  const crumbs = [
+    { name: "Blinkql", item: `${SITE}/` },
+    { name: "Docs", item: `${SITE}/docs/` },
+    ...(isHome ? [] : [{ name: title, item: url }]),
+  ];
+  const data = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, ...c })),
+      },
+      {
+        "@type": "TechArticle",
+        "@id": `${url}#article`,
+        headline: title,
+        description,
+        url,
+        author: {
+          "@type": "Person",
+          "@id": "https://karthik.nz/#person",
+          name: "Karthik Parameshwara",
+        },
+        about: { "@id": `${SITE}/#software` },
+      },
+    ],
+  };
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+}
+
 export function renderDocsPage({ page, fragment, wordmarkSvg }: DocsPageInput): string {
   const { title, description } = page ?? docsHome;
   const documentTitle = page ? `${page.title} | Blinkql docs` : "Docs | Blinkql";
@@ -234,6 +266,7 @@ export function renderDocsPage({ page, fragment, wordmarkSvg }: DocsPageInput): 
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="The Blinkql wordmark and the headline Queries in the blink of an eye, beside a SQL query that returned 10 rows in 38 ms" />
     <meta name="twitter:card" content="summary_large_image" />
+    ${structuredData(title, description, `${SITE}${path}`, !page)}
     <link rel="stylesheet" href="/src/docs/docs.css" />
     <script type="module" src="/src/site/follow-system-theme.ts"></script>
   </head>
