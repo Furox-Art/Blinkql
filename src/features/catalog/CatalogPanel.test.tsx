@@ -35,6 +35,9 @@ const engine = vi.hoisted(() => {
       data_type: string;
     }[],
     query: vi.fn(async (sql: string): Promise<unknown> => {
+      if (sql.includes("duckdb_tables()")) {
+        return { toArray: () => [{ schema_name: "main", table_name: "orders" }] };
+      }
       if (sql.includes("information_schema")) {
         return {
           toArray: () =>
@@ -320,6 +323,16 @@ describe("CatalogPanel", () => {
     expect(
       screen.getByRole("treeitem", { name: "orders CSV · 2 columns · 1.5 KB · orders.csv" }),
     ).toBeVisible();
+  });
+
+  it("says forgetting a database's table keeps the database's copy until its last table goes", async () => {
+    await importFiles([new File(["DuckDB"], "shop.duckdb")]);
+    render(<CatalogPanel />);
+
+    expect(screen.getByRole("button", { name: "Forget orders" })).toHaveAttribute(
+      "title",
+      "Forget (Delete): remove the table. The database's copy kept in this browser goes with its last table",
+    );
   });
 
   it("forgets a table with its button or Delete, without inserting its name", async () => {

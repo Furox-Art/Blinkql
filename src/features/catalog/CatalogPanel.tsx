@@ -64,6 +64,7 @@ const formatLabels: Readonly<Record<FileFormat, string>> = {
   json: "JSON",
   jsonl: "JSON lines",
   xlsx: "Excel",
+  duckdb: "DuckDB",
 };
 
 const count = new Intl.NumberFormat();
@@ -291,9 +292,11 @@ function TableItem({
           tabIndex={-1}
           aria-label={`${imported ? "Forget" : "Drop"} ${table.name}`}
           title={
-            isImported(table)
-              ? "Forget (Delete): remove the table and the copy kept in this browser"
-              : `Drop (Delete): remove the ${table.kind} from the engine`
+            !isImported(table)
+              ? `Drop (Delete): remove the ${table.kind} from the engine`
+              : table.database
+                ? "Forget (Delete): remove the table. The database's copy kept in this browser goes with its last table"
+                : "Forget (Delete): remove the table and the copy kept in this browser"
           }
           onClick={(event) => {
             event.stopPropagation();
@@ -721,8 +724,8 @@ export function CatalogPanel({
 
       {tables.length === 0 && catalog.importing.length === 0 && (
         <p className="text-muted-foreground text-xs">
-          No tables yet. Drop a CSV, Excel, Parquet or JSON file anywhere, pick one with the import
-          button above, or load sample data to try things out.
+          No tables yet. Drop a CSV, Excel, Parquet, JSON or database file anywhere, pick one with
+          the import button above, or load sample data to try things out.
         </p>
       )}
       {tables.length > 0 && (

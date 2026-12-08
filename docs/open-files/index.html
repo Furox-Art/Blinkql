@@ -1,5 +1,5 @@
 <h2>Formats Blinkql reads</h2>
-<p>Blinkql decides a file's format from its extension. Each file you open becomes one table.</p>
+<p>Blinkql decides a file's format from its extension. Each file you open becomes one table, except a database file, which becomes one table for each of its tables.</p>
 <table>
 <thead>
 <tr><th scope="col">Format</th><th scope="col">Extensions</th><th scope="col">How it's read</th></tr>
@@ -10,9 +10,16 @@
 <tr><td>Parquet</td><td><code>.parquet</code></td><td>Columns and types come from the file.</td></tr>
 <tr><td>JSON</td><td><code>.json</code></td><td>Either an array of objects or one object per line.</td></tr>
 <tr><td>JSON Lines</td><td><code>.jsonl</code>, <code>.ndjson</code></td><td>One object per line.</td></tr>
+<tr><td>DuckDB database</td><td><code>.duckdb</code>, <code>.db</code></td><td>Every table and view in it becomes a table, read-only.</td></tr>
 </tbody>
 </table>
 <p>Older Excel workbooks (<code>.xls</code>) can't be read. Open the file in Excel, save it as <code>.xlsx</code>, and import that copy.</p>
+
+<h2>Open a database file</h2>
+<p>Open a DuckDB database (<code>.duckdb</code> or <code>.db</code>) the same ways as any other file. Each of its tables and views appears under <strong>Tables</strong>, named after it the way a file's table is, with the database's file name next to it. Blinkql only reads the database: it never changes the file, and a query that tries to, such as an <code>INSERT</code>, fails with a message that the database is read-only.</p>
+<p>The database is also attached under its own name, so you can name a table in full, for example <code>SELECT * FROM shop.main.customers</code> for a file called <code>shop.duckdb</code>.</p>
+<p>Blinkql keeps a copy of the database between visits like any other file. Forgetting one of its tables hides it until the next visit; forget every table of the database to remove the copy.</p>
+<p>A database that's encrypted, damaged or made by a newer version of DuckDB can't be read, and the sidebar says so. SQLite databases (<code>.sqlite</code>, <code>.sqlite3</code>, or a <code>.db</code> file that's SQLite) can't be opened yet. Export their tables as CSV and import those instead.</p>
 
 <h2>Open a file from your computer</h2>
 <p>There are two ways to open files from your computer:</p>
