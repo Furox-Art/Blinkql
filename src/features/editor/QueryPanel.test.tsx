@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { tableFromArrays } from "apache-arrow";
 import { createRef } from "react";
@@ -7,6 +7,7 @@ import { resetQueryRun, runQuery } from "@/features/results/query-run";
 import { streamOf } from "@/features/results/test-utils";
 import { editorContents, insertIntoEditor, replaceEditorContents } from "./insert";
 import { QueryPanel, type QueryPanelHandle } from "./QueryPanel";
+import { resetTabs } from "./tabs";
 import { findSqlEditor } from "./test-utils";
 
 // Each query waits until the test settles it.
@@ -33,6 +34,7 @@ describe("QueryPanel", () => {
     // Text sent without an editor waits for the next one, so it mustn't reach the next test's.
     cleanup();
     replaceEditorContents("");
+    resetTabs();
   });
 
   it("shows a labelled SQL editor and a Run button with its shortcut", async () => {
@@ -175,4 +177,93 @@ describe("QueryPanel", () => {
     expect(screen.getByRole("alert")).toHaveTextContent('Syntax error near "SELEC"');
     expect(screen.getByText(/^Failed after \d+ ms$/)).toBeInTheDocument();
   });
+
+  it("shows an input for each parameter and runs with their values as literals", async () => {
+    render(<QueryPanel />);
+    await findSqlEditor();
+
+    act(() => replaceEditorContents("SELECT * FROM t WHERE plant = $plant AND n > $min -- $note"));
+    expect(screen.getByRole("group", { name: "Query parameters" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "$note" })).not.toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "$plant" }), "O'Hare");
+    await userEvent.type(screen.getByRole("textbox", { name: "$min" }), "5{Enter}");
+    expect(engine.streamQuery).toHaveBeenCalledWith(
+      "SELECT * FROM t WHERE plant = 'O''Hare' AND n > 5 -- $note",
+      expect.anything(),
+    );
+  });
+
+  it("hides the parameters when the SQL has none", async () => {
+    render(<QueryPanel />);
+    await findSqlEditor();
+    act(() => replaceEditorContents("SELECT $1"));
+    expect(screen.queryByRole("group", { name: "Query parameters" })).not.toBeInTheDocument();
+  });
+
+  it("keeps SQL and parameter values per tab", async () => {
+    render(<QueryPanel />);
+    await findSqlEditor();
+
+    act(() => replaceEditorContents("SELECT $a"));
+    await userEvent.type(screen.getByRole("textbox", { name: "$a" }), "1");
+    await userEvent.click(screen.getByRole("button", { name: "New tab" }));
+    const second = screen.getByRole("tab", { name: "Query 2" });
+    expect(second).toHaveAttribute("aria-selected", "true");
+    expect(editorContents()).toBe("");
+    act(() => replaceEditorContents("SELECT 2"));
+
+    await userEvent.click(screen.getByRole("tab", { name: "Query 1" }));
+    expect(editorContents()).toBe("SELECT $a");
+    expect(screen.getByRole("textbox", { name: "$a" })).toHaveValue("1");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Query 1");
+  });
+
+  it("moves between tabs with the arrow keys and Alt+Page Down, and closes one with Delete", async () => {
+    render(<QueryPanel />);
+    await findSqlEditor();
+    await userEvent.click(screen.getByRole("button", { name: "New tab" }));
+    await userEvent.click(screen.getByRole("button", { name: "New tab" }));
+
+    const tab = (name: string) => screen.getByRole("tab", { name });
+    act(() => tab("Query 3").focus());
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab("Query 1")).toHaveFocus();
+    expect(tab("Query 1")).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{End}");
+    expect(tab("Query 3")).toHaveFocus();
+    await userEvent.keyboard("{Alt>}{PageDown}{/Alt}");
+    expect(tab("Query 1")).toHaveFocus();
+    await userEvent.keyboard("{Delete}");
+    expect(screen.getAllByRole("tab").map((element) => element.textContent)).toEqual([
+      "Query 2",
+      "Query 3",
+    ]);
+    expect(tab("Query 2")).toHaveFocus();
+  });
+
+  it("renames a tab from a dialog opened by double-click", async () => {
+    render(<QueryPanel />);
+    await findSqlEditor();
+
+    await userEvent.dblClick(screen.getByRole("tab", { name: "Query 1" }));
+    const name = await screen.findByRole("textbox", { name: "Name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Downtime{Enter}");
+    expect(await screen.findByRole("tab", { name: "Downtime" })).toBeInTheDocument();
+  });
+
+  it("formats the SQL through its handle, and says when it can't", async () => {
+    await import("sql-formatter");
+    const panel = createRef<QueryPanelHandle>();
+    render(<QueryPanel ref={panel} />);
+    await findSqlEditor();
+
+    act(() => replaceEditorContents("select a,b from t"));
+    act(() => panel.current?.format());
+    await waitFor(() => expect(editorContents()).toBe("select\n  a,\n  b\nfrom\n  t"));
+
+    act(() => replaceEditorContents("select (a from t"));
+    act(() => panel.current?.format());
+    expect(await screen.findByText(/^Couldn't format the SQL/)).toBeInTheDocument();
+  }, 30_000);
 });

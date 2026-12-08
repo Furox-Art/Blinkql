@@ -8,7 +8,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { apple, runShortcut } from "@/features/editor/shortcut";
+import {
+  apple,
+  formatShortcut,
+  nextTabShortcut,
+  previousTabShortcut,
+  runShortcut,
+} from "@/features/editor/shortcut";
 import { paletteShortcut } from "./command";
 
 const appleSymbols: Record<string, string> = { Mod: "⌘", Ctrl: "⌃", Alt: "⌥", Shift: "⇧" };
@@ -27,12 +33,23 @@ export const shortcutGroups: { title: string; shortcuts: [action: string, keys: 
       ["Open the command palette", paletteShortcut.label],
       ["Close a dialog or the palette", "Esc"],
       ["Cancel the running query", "Esc"],
+      ["Next or previous query tab", `${nextTabShortcut.label} / ${previousTabShortcut.label}`],
+    ],
+  },
+  {
+    title: "Query tabs",
+    shortcuts: [
+      ["Move between tabs", "← / →"],
+      ["Go to the first or last tab", "Home / End"],
+      ["Rename the tab", "F2"],
+      ["Close the tab", "Delete"],
     ],
   },
   {
     title: "SQL editor",
     shortcuts: [
       ["Run the query, or the selected part", runShortcut.label],
+      ["Format the SQL, or the selected part", formatShortcut.label],
       ["Suggest completions", keys("Ctrl", "Space")],
       ["Undo", keys("Mod", "Z")],
       ["Redo", apple ? keys("Shift", "Mod", "Z") : keys("Mod", "Y")],

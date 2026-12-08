@@ -129,6 +129,12 @@ describe("App shell", () => {
     expect(options.map((option) => option.textContent)).toEqual([
       "Run queryCtrl+Enter",
       "Cancel queryEsc",
+      "Format SQLShift+Alt+F",
+      "New query tab",
+      "Rename query tab",
+      "Close query tab",
+      "Next query tabAlt+Page Down",
+      "Previous query tabAlt+Page Up",
       "Show table",
       "Show chart",
       "Export as CSV",
@@ -155,6 +161,9 @@ describe("App shell", () => {
     const disabled = options.filter((option) => option.getAttribute("aria-disabled") === "true");
     expect(disabled.map((option) => option.textContent)).toEqual([
       "Cancel queryEsc",
+      "Close query tab",
+      "Next query tabAlt+Page Down",
+      "Previous query tabAlt+Page Up",
       "Export as CSV",
       "Export as Parquet",
       "Export as HTML report",
