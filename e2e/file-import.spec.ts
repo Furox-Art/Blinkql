@@ -197,7 +197,7 @@ test.describe("file import", () => {
 
     const alert = page.getByRole("alert");
     await expect(alert).toContainText(
-      "Couldn't import notes.txt: Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines or DuckDB file",
+      "Couldn't import notes.txt: Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines, DuckDB or SQLite file",
     );
     await expect(alert).toContainText(
       "Couldn't import broken.parquet: File 'broken.parquet' too small to be a Parquet file",

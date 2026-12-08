@@ -65,6 +65,7 @@ const formatLabels: Readonly<Record<FileFormat, string>> = {
   jsonl: "JSON lines",
   xlsx: "Excel",
   duckdb: "DuckDB",
+  sqlite: "SQLite",
 };
 
 const count = new Intl.NumberFormat();

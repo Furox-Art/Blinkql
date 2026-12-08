@@ -11,6 +11,7 @@
 <tr><td>JSON</td><td><code>.json</code></td><td>Either an array of objects or one object per line.</td></tr>
 <tr><td>JSON Lines</td><td><code>.jsonl</code>, <code>.ndjson</code></td><td>One object per line.</td></tr>
 <tr><td>DuckDB database</td><td><code>.duckdb</code>, <code>.db</code></td><td>Every table and view in it becomes a table, read-only.</td></tr>
+<tr><td>SQLite database</td><td><code>.sqlite</code>, <code>.sqlite3</code>, <code>.db</code></td><td>Every table in it becomes a table, copied into memory.</td></tr>
 </tbody>
 </table>
 <p>Older Excel workbooks (<code>.xls</code>) can't be read. Open the file in Excel, save it as <code>.xlsx</code>, and import that copy.</p>
@@ -19,7 +20,13 @@
 <p>Open a DuckDB database (<code>.duckdb</code> or <code>.db</code>) the same ways as any other file. Each of its tables and views appears under <strong>Tables</strong>, named after it the way a file's table is, with the database's file name next to it. Blinkql only reads the database: it never changes the file, and a query that tries to, such as an <code>INSERT</code>, fails with a message that the database is read-only.</p>
 <p>The database is also attached under its own name, so you can name a table in full, for example <code>SELECT * FROM shop.main.customers</code> for a file called <code>shop.duckdb</code>.</p>
 <p>Blinkql keeps a copy of the database between visits like any other file. Forgetting one of its tables hides it until the next visit; forget every table of the database to remove the copy.</p>
-<p>A database that's encrypted, damaged or made by a newer version of DuckDB can't be read, and the sidebar says so. SQLite databases (<code>.sqlite</code>, <code>.sqlite3</code>, or a <code>.db</code> file that's SQLite) can't be opened yet. Export their tables as CSV and import those instead.</p>
+<p>A database that's encrypted, damaged or made by a newer version of DuckDB can't be read, and the sidebar says so.</p>
+
+<h2>Open a SQLite database</h2>
+<p>Open a SQLite database (<code>.sqlite</code>, <code>.sqlite3</code>, or a <code>.db</code> file that's SQLite) the same ways as any other file. A <code>.db</code> file can be DuckDB or SQLite; Blinkql reads its first bytes to tell. Each table appears under <strong>Tables</strong> as <strong>SQLite</strong>, named after it the way a database's tables are, with the file's name next to it. Views aren't read.</p>
+<p>Blinkql reads the whole file and copies each table into memory when you open it, so a large database takes longer to open than a DuckDB one and needs memory for its tables. The file itself never changes. A query that changes a table, such as an <code>INSERT</code>, changes only Blinkql's copy.</p>
+<p>SQLite lets a column hold any kind of value. A column becomes a whole number, decimal number, text or binary column as its declared type says. If its values don't fit that type, such as text in an <code>INTEGER</code> column, the column is read as text, so no value changes.</p>
+<p>Blinkql keeps a copy of the file between visits, and forgetting tables works the same as for a DuckDB database. An encrypted or damaged SQLite database can't be read, and the sidebar says so.</p>
 
 <h2>Open a file from your computer</h2>
 <p>There are two ways to open files from your computer:</p>

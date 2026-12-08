@@ -39,6 +39,9 @@ export function offlineWorkbench(): Plugin[] {
         "assets/duckdb-mvp-*",
         "assets/duckdb-browser-mvp.worker-*",
         "duckdb-extensions/*/wasm_mvp/**",
+        // The SQLite reader, cached when a SQLite file is first opened instead.
+        "assets/sqlite.worker-*",
+        "assets/sql-wasm-browser-*",
       ],
       // The eh engine build is a WebAssembly file of over 30 MB.
       maximumFileSizeToCacheInBytes: 64 * 1024 * 1024,
@@ -50,6 +53,12 @@ export function offlineWorkbench(): Plugin[] {
             /^\/duckdb-extensions\/[^/]+\/wasm_mvp\//.test(url.pathname),
           handler: "CacheFirst",
           options: { cacheName: "engine-mvp" },
+        },
+        {
+          urlPattern: ({ url }) =>
+            /^\/assets\/(sqlite\.worker|sql-wasm-browser)-/.test(url.pathname),
+          handler: "CacheFirst",
+          options: { cacheName: "sqlite" },
         },
       ],
       navigateFallback: "/app/index.html",

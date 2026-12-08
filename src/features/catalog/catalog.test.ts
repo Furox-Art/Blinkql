@@ -44,8 +44,18 @@ const engine = vi.hoisted(() => ({
   registerUrl: vi.fn(async (_name: string, _url: string) => {}),
   unregisterFile: vi.fn(async (_name: string) => {}),
   exportQuery: vi.fn(async (_sql: string, _format: string) => new Uint8Array(4)),
+  insertArrowIpc: vi.fn(async (_table: string, _bytes: Uint8Array) => {}),
 }));
 vi.mock("@/engine/engine", () => engine);
+
+// SQLite files are "read" as `sqlite.tables`, or only the tables asked for.
+const sqlite = vi.hoisted(() => ({
+  tables: [] as string[],
+  readSqliteTables: vi.fn(async (_file: Blob, only?: readonly string[]) =>
+    (only ?? sqlite.tables).map((name) => ({ name, ipc: new Uint8Array([1]) })),
+  ),
+}));
+vi.mock("./sqlite", () => sqlite);
 
 // A query "runs" when a test finishes it.
 const queryRun = vi.hoisted(() => {
@@ -101,6 +111,7 @@ vi.mock("./stored-datasets", () => storage);
 
 const csv = (name: string) => new File(["a,b,c\n1,2,3\n"], name);
 const duckdbFile = (name: string) => new File(["DuckDB database"], name);
+const sqliteFile = (name: string) => new File(["SQLite format 3\0…"], name);
 /** A table or view as the engine lists it: one row per column. */
 const madeInSql = (
   name: string,
@@ -127,6 +138,7 @@ describe("catalog", () => {
     resetCatalog();
     engine.tables = [];
     engine.databaseTables = [];
+    sqlite.tables = [];
     storage.files.clear();
     storage.datasets.clear();
     vi.clearAllMocks();
@@ -161,7 +173,7 @@ describe("catalog", () => {
     await vi.waitFor(() => expect([...storage.datasets.keys()]).toEqual(["orders", "shop.duckdb"]));
   });
 
-  it("reads a .db file as a DuckDB database, and says a SQLite one can't be opened", async () => {
+  it("reads a .db file as a DuckDB or a SQLite database, as its first bytes say", async () => {
     engine.databaseTables = [{ schema_name: "main", table_name: "plants" }];
 
     await importFiles([duckdbFile("factory.db")]);
@@ -171,14 +183,131 @@ describe("catalog", () => {
     ]);
 
     engine.registerFile.mockClear();
-    await importFiles([new File(["SQLite format 3\0"], "old.db")]);
-    expect(getCatalog().failures).toEqual([
-      {
-        fileName: "old.db",
-        message: expect.stringMatching(/^SQLite databases can't be opened yet/),
-      },
-    ]);
+    sqlite.tables = ["machines"];
+    await importFiles([sqliteFile("old.db")]);
     expect(engine.registerFile).not.toHaveBeenCalled();
+    expect(getCatalog().tables.map(({ name, format }) => [name, format])).toEqual([
+      ["plants", "duckdb"],
+      ["machines", "sqlite"],
+    ]);
+    await vi.waitFor(() => expect(storage.datasets.get("old.sqlite")?.format).toBe("sqlite"));
+  });
+
+  describe("SQLite databases", () => {
+    it("loads each table into the engine, named like a database's tables, and keeps the file once", async () => {
+      await importFiles([csv("orders.csv")]);
+      sqlite.tables = ["Customers", "orders"];
+      const file = sqliteFile("Shop.sqlite");
+
+      await importFiles([file]);
+
+      expect(sqlite.readSqliteTables).toHaveBeenCalledWith(file, undefined);
+      expect(engine.insertArrowIpc.mock.calls).toEqual([
+        ["customers", new Uint8Array([1])],
+        ["orders_2", new Uint8Array([1])],
+      ]);
+      expect(
+        getCatalog().tables.map(({ name, format, database, from }) => [
+          name,
+          format,
+          database,
+          from,
+        ]),
+      ).toEqual([
+        ["orders", "csv", undefined, undefined],
+        ["customers", "sqlite", "shop", ["main", "Customers"]],
+        ["orders_2", "sqlite", "shop", ["main", "orders"]],
+      ]);
+      expect(getCatalog().tables[1]?.columns).toHaveLength(3);
+      await vi.waitFor(() =>
+        expect([...storage.datasets.keys()]).toEqual(["orders", "shop.sqlite"]),
+      );
+    });
+
+    it("says an encrypted or damaged database can't be read, and leaves nothing behind", async () => {
+      sqlite.tables = ["a", "b"];
+      engine.insertArrowIpc.mockResolvedValueOnce();
+      engine.insertArrowIpc.mockRejectedValueOnce(new Error("Out of memory"));
+      await importFiles([sqliteFile("big.sqlite")]);
+      expect(getCatalog().failures).toEqual([{ fileName: "big.sqlite", message: "Out of memory" }]);
+      expect(engine.query).toHaveBeenCalledWith(`DROP TABLE IF EXISTS "a"`);
+
+      sqlite.readSqliteTables.mockRejectedValueOnce(new Error("file is not a database"));
+      await importFiles([sqliteFile("secret.sqlite"), new File(["hello"], "broken.sqlite3")]);
+
+      const unreadable =
+        /^The database can't be read\. It may be encrypted or damaged\. Remove the encryption/;
+      expect(getCatalog().failures).toEqual([
+        { fileName: "secret.sqlite", message: expect.stringMatching(unreadable) },
+        { fileName: "broken.sqlite3", message: expect.stringMatching(unreadable) },
+      ]);
+      expect(sqlite.readSqliteTables).toHaveBeenCalledTimes(2);
+      expect(getCatalog().tables).toEqual([]);
+      // Their names are free again.
+      sqlite.tables = ["a"];
+      await importFiles([sqliteFile("big.sqlite")]);
+      expect(getCatalog().tables.map(({ name, database }) => [name, database])).toEqual([
+        ["a", "big"],
+      ]);
+    });
+
+    it("reports a database with no tables", async () => {
+      await importFiles([sqliteFile("empty.sqlite")]);
+
+      expect(getCatalog().failures).toEqual([
+        { fileName: "empty.sqlite", message: "The database has no tables." },
+      ]);
+    });
+
+    it("drops each table as it's forgotten, and the kept file with the last", async () => {
+      sqlite.tables = ["a", "b"];
+      await importFiles([sqliteFile("shop.sqlite")]);
+      await vi.waitFor(() => expect(storage.datasets.has("shop.sqlite")).toBe(true));
+
+      await forgetTable("a");
+      expect(engine.query).toHaveBeenCalledWith(`DROP TABLE IF EXISTS "a"`);
+      expect(storage.datasets.has("shop.sqlite")).toBe(true);
+
+      await forgetTable("b");
+      expect(engine.query).toHaveBeenCalledWith(`DROP TABLE IF EXISTS "b"`);
+      expect(engine.query).not.toHaveBeenCalledWith(expect.stringMatching(/^DROP VIEW|^DETACH/));
+      expect(storage.datasets.has("shop.sqlite")).toBe(false);
+    });
+
+    it("brings a kept database's tables back, and only those not forgotten in a restarted engine", async () => {
+      sqlite.tables = ["a", "b"];
+      await importFiles([sqliteFile("shop.sqlite")]);
+      await vi.waitFor(() => expect(storage.datasets.has("shop.sqlite")).toBe(true));
+      resetCatalog();
+
+      await restoreDatasets();
+      expect(getCatalog().tables.map(({ name, format }) => [name, format])).toEqual([
+        ["a", "sqlite"],
+        ["b", "sqlite"],
+      ]);
+
+      await forgetTable("a");
+      sqlite.readSqliteTables.mockClear();
+      await reimportTables();
+      expect(sqlite.readSqliteTables).toHaveBeenCalledExactlyOnceWith(expect.any(File), ["b"]);
+      expect(getCatalog().tables.map(({ name }) => name)).toEqual(["b"]);
+    });
+
+    it("reads a SQLite database on the web whole", async () => {
+      sqlite.tables = ["a"];
+      fetch.mockResolvedValueOnce(new Response("S", { status: 200 }));
+      fetch.mockResolvedValueOnce(new Response("SQLite format 3\0…"));
+
+      await importUrl(new URL("https://example.com/shop.sqlite"));
+
+      expect(fetch).toHaveBeenLastCalledWith(new URL("https://example.com/shop.sqlite"));
+      expect(sqlite.readSqliteTables).toHaveBeenCalledWith(expect.any(Blob), undefined);
+      expect(getCatalog().tables.map(({ name, format }) => [name, format])).toEqual([
+        ["a", "sqlite"],
+      ]);
+      // It's read whole anyway, so a server that can't send part of it is no matter.
+      expect(getCatalog().warnings).toEqual([]);
+    });
   });
 
   it("says a database it can't attach may be encrypted, and leaves nothing behind", async () => {
@@ -372,7 +501,7 @@ describe("catalog", () => {
     expect(getCatalog().failures).toEqual([
       {
         fileName: "notes.txt",
-        message: "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines or DuckDB file",
+        message: "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines, DuckDB or SQLite file",
       },
     ]);
   });
@@ -551,7 +680,7 @@ describe("catalog", () => {
     expect(getCatalog().failures).toEqual([
       {
         fileName: "https://example.com/report.pdf",
-        message: "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines or DuckDB file",
+        message: "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines, DuckDB or SQLite file",
       },
     ]);
   });

@@ -1,11 +1,19 @@
 // The catalog: tables imported from local files or read from the web, and tables and views made in
 // SQL. Each file is registered with the engine, by handle or by URL, and gets a view named after
 // it, so SQL reads the file directly (see the Architecture page). A database file is attached
-// read-only instead, and each of its tables gets a view. A copy of each local file is kept
-// in the browser (stored-datasets.ts), so its table comes back after a reload. Tables made in SQL
-// live only in the engine's memory; the catalog asks the engine for them after each query that may
-// have made or dropped one.
-import { exportQuery, query, registerFile, registerUrl, unregisterFile } from "@/engine/engine";
+// read-only instead, and each of its tables gets a view. A SQLite database's tables are read in a
+// worker of their own (sqlite.ts) and copied into the engine as tables. A copy of each local file
+// is kept in the browser (stored-datasets.ts), so its table comes back after a reload. Tables made
+// in SQL live only in the engine's memory; the catalog asks the engine for them after each query
+// that may have made or dropped one.
+import {
+  exportQuery,
+  insertArrowIpc,
+  query,
+  registerFile,
+  registerUrl,
+  unregisterFile,
+} from "@/engine/engine";
 import { isSingleRead } from "@/engine/read-only";
 import { parseEngineError } from "@/features/results/engine-error";
 import { getQueryRun, subscribeToQueryRun } from "@/features/results/query-run";
@@ -17,12 +25,12 @@ import {
   quoteIdentifier,
   quoteString,
   readerFor,
-  SQLITE_MESSAGE,
   tableNameFor,
   unsupportedFormatMessage,
 } from "./formats";
 import { deviceMemoryGiB, memoryWarning } from "./memory";
 import { probeRemoteFile, remoteFileName, remoteReadMessage } from "./remote";
+import { readSqliteTables } from "./sqlite";
 import { listDatasets, loadDataset, removeDataset, saveDataset } from "./stored-datasets";
 
 export type ImportedTable = {
@@ -140,10 +148,18 @@ async function importFile({ source, ...previous }: Source): Promise<ImportedTabl
   if (!format) throw new Error(unsupportedFormatMessage(fileName));
   if (source instanceof URL) {
     const warning = await probeRemoteFile(source);
-    if (warning) {
+    // A SQLite database is read whole anyway.
+    if (warning && format !== "sqlite") {
       const warned = { fileName: source.href, message: warning };
       update((current) => ({ ...current, warnings: [...current.warnings, warned] }));
     }
+  }
+  // A .db file may be a SQLite database instead.
+  if (
+    format === "sqlite" ||
+    (format === "duckdb" && source instanceof File && (await isSqliteFile(source)))
+  ) {
+    return importSqlite(source, previous.name ?? fileName, previous.tables);
   }
   if (format === "duckdb") {
     return importDatabase(source, previous.name ?? fileName, previous.tables);
@@ -198,10 +214,6 @@ async function importDatabase(
   fileName: string,
   previous?: readonly ImportedTable[],
 ): Promise<ImportedTable[]> {
-  // A .db file may be a SQLite database instead.
-  if (source instanceof File && isSqlite(new Uint8Array(await source.slice(0, 16).arrayBuffer()))) {
-    throw new Error(SQLITE_MESSAGE);
-  }
   const format = "duckdb";
   const database = tableNameFor(fileName, new Set([...RESERVED_DATABASES, ...databases]));
   databases.add(database);
@@ -243,6 +255,73 @@ async function importDatabase(
       takenNames.delete(name);
     }
     await detach(database, path);
+    throw error;
+  }
+}
+
+async function isSqliteFile(file: Blob): Promise<boolean> {
+  return isSqlite(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+}
+
+/** Downloads the whole file at `url`. */
+async function download(url: URL): Promise<Blob> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`The server answered ${response.status}.`);
+  return response.blob();
+}
+
+const UNREADABLE_SQLITE_MESSAGE =
+  "The database can't be read. It may be encrypted or damaged. Remove the encryption or export " +
+  "it again, then import it again.";
+
+/**
+ * Reads each table of the SQLite database `source`, or the tables `previous` had, and copies it
+ * into the engine as a table named after it. The tables are grouped under a name made from
+ * `fileName`, as a DuckDB database's are, though nothing is attached.
+ */
+async function importSqlite(
+  source: File | URL,
+  fileName: string,
+  previous?: readonly ImportedTable[],
+): Promise<ImportedTable[]> {
+  const format = "sqlite";
+  const database = tableNameFor(fileName, new Set([...RESERVED_DATABASES, ...databases]));
+  databases.add(database);
+  const created: string[] = [];
+  const started = performance.now();
+  try {
+    const file = source instanceof URL ? await download(source) : source;
+    let read: Awaited<ReturnType<typeof readSqliteTables>>;
+    try {
+      if (!(await isSqliteFile(file))) throw new Error("Not a SQLite database");
+      read = await readSqliteTables(
+        file,
+        previous?.flatMap(({ from }) => (from ? [from[1]] : [])),
+      );
+    } catch {
+      throw new Error(UNREADABLE_SQLITE_MESSAGE);
+    }
+    const tables: ImportedTable[] = [];
+    for (const { name: table, ipc } of read) {
+      // Imported before, its tables come back under their names.
+      const old = previous?.find(({ from }) => from?.[1] === table)?.name;
+      const name = tableNameFor(old ?? table, taken());
+      takenNames.add(name);
+      created.push(name);
+      await insertArrowIpc(name, ipc);
+      const columns = await describeTable(name);
+      const from = ["main", table] as const;
+      tables.push({ name, fileName: displayName(source), format, columns, source, database, from });
+    }
+    if (tables.length === 0) throw new Error("The database has no tables.");
+    measureSince(measures.import, started);
+    return tables;
+  } catch (error) {
+    for (const name of created) {
+      await query(`DROP TABLE IF EXISTS ${quoteIdentifier(name)}`).catch(() => {});
+      takenNames.delete(name);
+    }
+    databases.delete(database);
     throw error;
   }
 }
@@ -510,13 +589,16 @@ export async function forgetTable(name: string): Promise<void> {
   const table = catalog.tables.find((other) => other.name === name);
   if (!table) return;
   update((current) => ({ ...current, tables: current.tables.filter((other) => other !== table) }));
-  await query(`DROP VIEW IF EXISTS ${quoteIdentifier(name)}`).catch(() => {});
+  // A SQLite database's tables are copies in the engine; other files' tables are views.
+  const kind = table.format === "sqlite" ? "TABLE" : "VIEW";
+  await query(`DROP ${kind} IF EXISTS ${quoteIdentifier(name)}`).catch(() => {});
   takenNames.delete(name);
   const { database } = table;
   // A database stays attached, and kept, until the last of its tables is forgotten.
   if (database && catalog.tables.some((other) => other.database === database)) return;
   const path = database ? filePath({ name: database, format: table.format }) : filePath(table);
-  if (database) await detach(database, path);
+  if (table.format === "sqlite") databases.delete(database ?? "");
+  else if (database) await detach(database, path);
   else await unregisterFile(path).catch(() => {});
   const kept = database ? path : name;
   await saving.get(kept);
