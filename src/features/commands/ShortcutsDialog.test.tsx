@@ -10,6 +10,7 @@ describe("ShortcutsDialog", () => {
     const tables = within(dialog).getAllByRole("table");
     expect(tables.map((table) => table.querySelector("caption")?.textContent)).toEqual([
       "Anywhere",
+      "Query tabs",
       "SQL editor",
       "Tables list",
       "Results table",
@@ -19,6 +20,9 @@ describe("ShortcutsDialog", () => {
     expect(row("Run the query, or the selected part")).toHaveTextContent("Ctrl+Enter");
     expect(row("Close a dialog")).toHaveTextContent("Esc");
     expect(row("Undo")).toHaveTextContent("Ctrl+Z");
+    expect(row("Format the SQL")).toHaveTextContent("Shift+Alt+F");
+    expect(row("Next or previous query tab")).toHaveTextContent("Alt+Page Down / Alt+Page Up");
+    expect(row("Rename the tab")).toHaveTextContent("F2");
   });
 
   it("lists Home and End in the tables list", () => {

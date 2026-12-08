@@ -6,6 +6,7 @@
     <tr><td>Open the command palette</td><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td><kbd>⌘</kbd>+<kbd>K</kbd></td></tr>
     <tr><td>Close a dialog or the palette</td><td><kbd>Esc</kbd></td><td><kbd>Esc</kbd></td></tr>
     <tr><td>Cancel the running query</td><td><kbd>Esc</kbd></td><td><kbd>Esc</kbd></td></tr>
+    <tr><td>Next or previous query tab</td><td><kbd>Alt</kbd>+<kbd>Page Down</kbd> or <kbd>Alt</kbd>+<kbd>Page Up</kbd></td><td><kbd>⌥</kbd>+<kbd>Page Down</kbd> or <kbd>⌥</kbd>+<kbd>Page Up</kbd></td></tr>
   </tbody>
 </table>
 <p>On a Mac, the workbench shows keys as symbols: <kbd>⌘</kbd> is Command, <kbd>⌃</kbd> is Control, <kbd>⌥</kbd> is Option and <kbd>⇧</kbd> is Shift.</p>
@@ -18,12 +19,18 @@
   <li>Use <kbd>↑</kbd> and <kbd>↓</kbd> to move through the list.</li>
   <li>Press <kbd>Enter</kbd> to run the command, or <kbd>Esc</kbd> to close the palette.</li>
 </ol>
-<p>A command that can't run yet stays in the list but is dimmed. For example, the export commands wait until a query has finished. Two commands show a shortcut next to them. <strong>Run query</strong> is <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac) and <strong>Cancel query</strong> is <kbd>Esc</kbd>.</p>
+<p>A command that can't run yet stays in the list but is dimmed. For example, the export commands wait until a query has finished. Commands with a shortcut show it next to them. For example, <strong>Run query</strong> is <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac) and <strong>Cancel query</strong> is <kbd>Esc</kbd>.</p>
 <table>
   <thead><tr><th scope="col">Command</th><th scope="col">Available</th></tr></thead>
   <tbody>
     <tr><td>Run query</td><td>When no query is running</td></tr>
     <tr><td>Cancel query</td><td>While a query is running</td></tr>
+    <tr><td>Format SQL</td><td>Always</td></tr>
+    <tr><td>New query tab</td><td>Always</td></tr>
+    <tr><td>Rename query tab</td><td>Always</td></tr>
+    <tr><td>Close query tab</td><td>When there's more than one tab</td></tr>
+    <tr><td>Next query tab</td><td>When there's more than one tab</td></tr>
+    <tr><td>Previous query tab</td><td>When there's more than one tab</td></tr>
     <tr><td>Show table</td><td>Always</td></tr>
     <tr><td>Show chart</td><td>Always</td></tr>
     <tr><td>Export as CSV</td><td>After a query has finished</td></tr>
@@ -40,12 +47,25 @@
 </table>
 <p>There's a <strong>Load sample data</strong> command for each of the ten samples: Machine telemetry, Breakdown log, Shift output, Attendance, Quality checks, ERP work orders, MES work orders, Item import, Plants and Shipments. Typing <code>sample</code> lists them all. <a href="/docs/share-and-export/">Share and export</a> explains what the export and share commands make.</p>
 
+<h2>Query tabs</h2>
+<p>These work while a tab above the editor has focus. <a href="/docs/write-queries/">Write queries</a> explains tabs.</p>
+<table>
+  <thead><tr><th scope="col">Action</th><th scope="col">Windows and Linux</th><th scope="col">Mac</th></tr></thead>
+  <tbody>
+    <tr><td>Move between tabs</td><td><kbd>←</kbd> or <kbd>→</kbd></td><td><kbd>←</kbd> or <kbd>→</kbd></td></tr>
+    <tr><td>Go to the first or last tab</td><td><kbd>Home</kbd> or <kbd>End</kbd></td><td><kbd>Home</kbd> or <kbd>End</kbd></td></tr>
+    <tr><td>Rename the tab</td><td><kbd>F2</kbd></td><td><kbd>F2</kbd></td></tr>
+    <tr><td>Close the tab</td><td><kbd>Delete</kbd></td><td><kbd>Delete</kbd></td></tr>
+  </tbody>
+</table>
+
 <h2>SQL editor</h2>
 <p>These work while the editor has focus. <kbd>Tab</kbd> moves focus out of the editor, as it does everywhere else on the page, rather than inserting a tab. <a href="/docs/write-queries/">Write queries</a> explains running part of a query.</p>
 <table>
   <thead><tr><th scope="col">Action</th><th scope="col">Windows and Linux</th><th scope="col">Mac</th></tr></thead>
   <tbody>
     <tr><td>Run the query, or the selected part</td><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td><kbd>⌘</kbd>+<kbd>Enter</kbd></td></tr>
+    <tr><td>Format the SQL, or the selected part</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd></td><td><kbd>⇧</kbd>+<kbd>⌥</kbd>+<kbd>F</kbd></td></tr>
     <tr><td>Suggest completions</td><td><kbd>Ctrl</kbd>+<kbd>Space</kbd></td><td><kbd>⌃</kbd>+<kbd>Space</kbd></td></tr>
     <tr><td>Undo</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td><kbd>⌘</kbd>+<kbd>Z</kbd></td></tr>
     <tr><td>Redo</td><td><kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td><kbd>⇧</kbd>+<kbd>⌘</kbd>+<kbd>Z</kbd></td></tr>

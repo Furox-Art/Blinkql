@@ -16,11 +16,12 @@
     <tr><td>Files you import from your computer, and samples you load</td><td>A copy of each file, so its table comes back after a reload under the same name. A CSV table converted to Parquet keeps the Parquet copy instead.</td><td>Forget the table, or clear the site's data</td></tr>
     <tr><td>Query history</td><td>The last 500 queries you ran, with when they ran, how long they took, and their row count or, for a failed run, the kind of error, such as a conversion error. Cancelled and failed runs are included.</td><td>Clear the site's data</td></tr>
     <tr><td>Saved queries</td><td>The name and SQL of each query you saved</td><td>Delete the saved query, or clear the site's data</td></tr>
+    <tr><td>Query tabs</td><td>The name and SQL of each tab, and the values typed for its parameters</td><td>Close the tab, or clear the site's data</td></tr>
     <tr><td>The tour</td><td>Whether you've finished or skipped it, so it isn't offered again</td><td>Clear the site's data</td></tr>
     <tr><td>The workbench itself</td><td>A copy of the workbench and its engine, so it opens without a network connection</td><td>Clear the site's data</td></tr>
   </tbody>
 </table>
-<p>Some things aren't kept. A file you add from a web address isn't copied, so after a reload you add it again. The text in the editor and the results on screen are gone when you close the tab. To keep a query, open <strong>Saved</strong> in the sidebar, give it a name and select <strong>Save</strong>.</p>
+<p>Some things aren't kept. A file you add from a web address isn't copied, so after a reload you add it again. The results on screen are gone when you close the browser tab.</p>
 <p>The first time Blinkql keeps a file, it asks the browser not to delete stored files when disk space runs low. The browser can say no, and some browsers ask you first. In a private window, or if storage is full or blocked, the workbench says "This browser can't keep these files, so their tables will be gone after a reload." The tables still work until then. <a href="/docs/browser-support/">Browser support and limits</a> covers storage limits.</p>
 
 <h2>What goes over the network</h2>
@@ -47,5 +48,5 @@
   <li>Import a file and run a query on it.</li>
   <li>Look at the requests. None of them carry your file or your results, and none go to a server you didn't ask for.</li>
 </ol>
-<p>To see what's stored, open the <strong>Application</strong> tab in Chrome or Edge, or <strong>Storage</strong> in Firefox. The query history and saved queries are in IndexedDB, in a database called <code>blinkql</code>. The tour's flag is in local storage, under <code>blinkql-tour-seen</code>.</p>
+<p>To see what's stored, open the <strong>Application</strong> tab in Chrome or Edge, or <strong>Storage</strong> in Firefox. The query history and saved queries are in IndexedDB, in a database called <code>blinkql</code>. The query tabs are in local storage, under <code>blinkql-tabs</code>, and the tour's flag under <code>blinkql-tour-seen</code>.</p>
 <p>Blinkql's source code is public on <a href="https://github.com/Karthik-beta/Blinkql">GitHub</a>, if you'd rather read how it works.</p>

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setEditorContents } from "@/features/editor/insert";
+import { activeTab, resetTabs, setTabParam } from "@/features/editor/tabs";
 import type { QueryRun } from "@/features/results/query-run";
 import { HistoryPanel } from "./HistoryPanel";
 import { getHistory, resetHistory, saveQuery, startHistory } from "./history";
@@ -122,6 +123,18 @@ describe("HistoryPanel", () => {
     expect(editor).toBe("SELECT * FROM orders WHERE late");
     await user.click(screen.getByRole("button", { name: "Run Late orders" }));
     expect(queryRun.runQuery).toHaveBeenCalledWith("SELECT * FROM orders WHERE late", 0);
+  });
+
+  it("runs a saved query with the active tab's parameter values", async () => {
+    const user = userEvent.setup();
+    resetTabs();
+    setTabParam(activeTab().id, "plant", "Pune");
+    await saveQuery("By plant", "SELECT * FROM t WHERE plant = $plant");
+    render(<HistoryPanel />);
+    await user.click(screen.getByRole("button", { name: "Saved" }));
+    await user.click(screen.getByRole("button", { name: "Run By plant" }));
+    expect(editor).toBe("SELECT * FROM t WHERE plant = $plant");
+    expect(queryRun.runQuery).toHaveBeenCalledWith("SELECT * FROM t WHERE plant = 'Pune'", 0);
   });
 
   it("renames and deletes a saved query", async () => {

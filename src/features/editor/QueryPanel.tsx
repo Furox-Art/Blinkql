@@ -4,6 +4,7 @@ import {
   type Ref,
   Suspense,
   useEffect,
+  useId,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -21,8 +22,11 @@ import {
   runQuery,
   subscribeToQueryRun,
 } from "@/features/results/query-run";
+import { paramNames, substituteParams } from "./params";
+import { QueryTabs, type QueryTabsHandle } from "./QueryTabs";
 import type { SqlEditorHandle, SqlRange } from "./SqlEditor";
 import { runShortcut } from "./shortcut";
+import { activeTab, getTabs, setTabParam, subscribeToTabs } from "./tabs";
 
 // CodeMirror is almost half of the workbench's script, so it loads after the first paint instead of
 // holding it up. Until it arrives, the editor's space stays empty and nothing around it moves.
@@ -64,6 +68,10 @@ function Summary({ run }: { run: QueryRun }) {
 export type QueryPanelHandle = {
   /** Runs what Run would: the selection, or the whole editor. */
   run(): void;
+  /** Formats the selection, or all the SQL. */
+  format(): void;
+  /** Asks for a new name for the active tab. */
+  renameTab(): void;
 };
 
 type Props = {
@@ -72,10 +80,24 @@ type Props = {
   onRestart?: () => void;
 };
 
-/** The SQL editor with its toolbar (Run) and, below it, the results bar. */
+/**
+ * The query tabs and the SQL editor with its toolbar (Run), then the active tab's parameters and
+ * the results bar. The results are always the latest run's, whichever tab it ran from.
+ */
 export function QueryPanel({ ref, onRestart }: Props) {
   const run = useSyncExternalStore(subscribeToQueryRun, getQueryRun);
+  useSyncExternalStore(subscribeToTabs, getTabs);
+  const tab = activeTab();
+  const params = useMemo(() => paramNames(tab.sql), [tab.sql]);
   const editor = useRef<SqlEditorHandle>(null);
+  const tabs = useRef<QueryTabsHandle>(null);
+  const panelId = useId();
+  // A format failure is news only until the next run or another tab.
+  const [formatFailed, setFormatFailed] = useState<{ run: QueryRun; tabId: string } | null>(null);
+  const notice =
+    formatFailed?.run === run && formatFailed.tabId === tab.id
+      ? "Couldn't format the SQL. Check it for a mistake, such as a missing bracket."
+      : null;
   const running = run.state === "running";
   const elapsed = useElapsed(running ? run.startedAt : null);
 
@@ -107,13 +129,21 @@ export function QueryPanel({ ref, onRestart }: Props) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [running]);
 
-  const runSql = ({ sql, from }: { sql: string; from: number }) => void runQuery(sql, from);
+  const runSql = ({ sql, from }: { sql: string; from: number }) =>
+    void runQuery(substituteParams(sql, activeTab().params), from);
   const runEditor = () => editor.current && runSql(editor.current.sqlToRun());
-  useImperativeHandle(ref, () => ({ run: runEditor }));
+  const onFormat = (formatted: boolean) =>
+    setFormatFailed(formatted ? null : { run: getQueryRun(), tabId: activeTab().id });
+  useImperativeHandle(ref, () => ({
+    run: runEditor,
+    format: () => editor.current?.format(),
+    renameTab: () => tabs.current?.rename(),
+  }));
 
   return (
     <section aria-label="Query" className="flex min-h-0 flex-col">
-      <div className="flex h-9 shrink-0 items-center justify-end gap-2 border-b bg-chrome px-2">
+      <div className="flex h-9 shrink-0 items-center gap-2 border-b bg-chrome pr-2">
+        <QueryTabs ref={tabs} panelId={panelId} />
         {running && (
           <Button variant="outline" aria-keyshortcuts="Escape" onClick={cancelQuery}>
             <Square data-icon="inline-start" aria-hidden />
@@ -149,15 +179,42 @@ export function QueryPanel({ ref, onRestart }: Props) {
         </Button>
       </div>
 
-      <div className="flex h-[clamp(8rem,22vh,18rem)] min-h-0 flex-col">
+      <div
+        id={panelId}
+        role="tabpanel"
+        aria-labelledby={`query-tab-${tab.id}`}
+        className="flex h-[clamp(8rem,22vh,18rem)] min-h-0 flex-col"
+      >
         <Suspense fallback={<div className="min-h-0 flex-1" />}>
-          <SqlEditor ref={editor} onRun={runSql} />
+          <SqlEditor ref={editor} onRun={runSql} onFormat={onFormat} />
         </Suspense>
       </div>
+
+      {params.length > 0 && (
+        <fieldset className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t bg-chrome px-3 py-1.5 text-xs">
+          <legend className="sr-only">Query parameters</legend>
+          {params.map((name) => (
+            <label key={name} className="flex items-center gap-1.5">
+              <span className="font-mono">${name}</span>
+              <input
+                value={tab.params[name] ?? ""}
+                onChange={(event) => setTabParam(tab.id, name, event.currentTarget.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") runEditor();
+                }}
+                className="h-6 w-36 rounded-md border bg-background px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+              />
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <div className="flex h-10 shrink-0 items-center gap-2 border-t bg-chrome px-3 text-xs">
         <p aria-live="polite" className="text-muted-foreground tabular-nums">
           <Summary run={run} />
+        </p>
+        <p aria-live="polite" className="ml-auto text-destructive">
+          {notice}
         </p>
       </div>
 

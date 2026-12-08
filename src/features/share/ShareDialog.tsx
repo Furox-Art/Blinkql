@@ -21,7 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { setChartPreset } from "@/features/charts/chart-preset";
 import { getShownChart } from "@/features/charts/chart-settings";
-import { replaceEditorContents } from "@/features/editor/insert";
+import { editorContents, replaceEditorContents } from "@/features/editor/insert";
+import { activeTab, addTab } from "@/features/editor/tabs";
 import { getQueryRun, type QueryRun, subscribeToQueryRun } from "@/features/results/query-run";
 import { literalValues } from "./literals";
 import { decodeShareLink, encodeShareLink, SHARE_PREFIX } from "./share-link";
@@ -45,6 +46,8 @@ function openSharedQuery(): string | null {
   // Without the fragment, reloading the page doesn't open the query again over later edits.
   history.replaceState(history.state, "", pageAddress());
   if (!shared) return "That share link couldn't be read, so nothing was opened.";
+  // In a new tab if this one has SQL in it, so the shared query doesn't replace it.
+  if (activeTab().sql.trim() || editorContents().trim()) addTab();
   replaceEditorContents(shared.sql);
   setChartPreset(shared.chart ? { sql: shared.sql, ...shared.chart } : null);
   return "Opened a shared query. Run it once its data is loaded.";
