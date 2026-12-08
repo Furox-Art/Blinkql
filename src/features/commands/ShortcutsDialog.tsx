@@ -52,6 +52,7 @@ export const shortcutGroups: { title: string; shortcuts: [action: string, keys: 
       ["Insert the name into the editor", "Enter"],
       ["Show a table's rows", "R"],
       ["Profile a table", "P"],
+      ["Group and summarise a table", "S"],
       ["Convert a CSV table to Parquet", "C"],
       ["Forget a table", "Delete"],
     ],

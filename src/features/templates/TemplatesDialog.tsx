@@ -38,7 +38,7 @@ import {
   type TemplateTable,
 } from "./template";
 
-const fieldClass =
+export const fieldClass =
   "h-7 min-w-0 rounded-md border border-input bg-background px-1.5 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive";
 
 function Gallery({
