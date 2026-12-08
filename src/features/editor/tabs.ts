@@ -52,13 +52,29 @@ function read(): Tabs {
   }
 }
 
-function set(next: Tabs): void {
-  state = next;
+// Saving on every keystroke would copy all the SQL each time, so it waits for a pause in typing.
+const SAVE_DELAY_MS = 300;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+
+function save(): void {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     // Storage full or blocked: the tabs still work until the page closes.
   }
+}
+
+/** Saves now if a save is waiting, such as when the page is closed or hidden. */
+function saveNow(): void {
+  if (saveTimer !== undefined) save();
+}
+
+function set(next: Tabs): void {
+  state = next;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, SAVE_DELAY_MS);
   for (const listener of listeners) listener();
 }
 
@@ -74,6 +90,8 @@ export function loadTabs(): void {
 
 /** Back to one empty tab, with nothing stored. For tests. */
 export function resetTabs(): void {
+  clearTimeout(saveTimer);
+  saveTimer = undefined;
   localStorage.removeItem(KEY);
   loadTabs();
 }
@@ -137,3 +155,7 @@ export function setTabParam(id: string, name: string, value: string): void {
 }
 
 loadTabs();
+window.addEventListener("pagehide", saveNow);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveNow();
+});

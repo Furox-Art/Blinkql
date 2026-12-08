@@ -86,7 +86,8 @@ export function QueryTabs({ ref, panelId }: { ref?: Ref<QueryTabsHandle>; panelI
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       const step = tabStep(event);
-      if (!step || event.defaultPrevented) return;
+      // A dialog keeps the keyboard to itself; switching tabs behind it would go unseen.
+      if (!step || event.defaultPrevented || document.querySelector('[role="dialog"]')) return;
       event.preventDefault();
       follow.current = list.current?.contains(document.activeElement) ?? false;
       moveTab(step);

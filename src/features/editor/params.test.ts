@@ -96,6 +96,14 @@ describe("substituteParams", () => {
     expect(substituteParams("SELECT $a, $b", { a: "$b", b: "y" })).toBe("SELECT '$b', 'y'");
   });
 
+  it("doesn't turn a minus and a negative number into a comment", () => {
+    expect(substituteParams("SELECT 10-$n AS x, 1", { n: "-3" })).toBe("SELECT 10- -3 AS x, 1");
+  });
+
+  it("uses an empty string for names that Object.prototype has, such as $constructor", () => {
+    expect(substituteParams("SELECT $constructor, $toString", {})).toBe("SELECT '', ''");
+  });
+
   it("returns SQL without parameters unchanged", () => {
     expect(substituteParams("SELECT 1", { a: "x" })).toBe("SELECT 1");
   });

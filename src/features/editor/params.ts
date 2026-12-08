@@ -79,7 +79,10 @@ export function substituteParams(sql: string, values: Record<string, string>): s
   let out = "";
   let last = 0;
   for (const { name, from, to } of uses(sql)) {
-    out += sql.slice(last, from) + sqlLiteral(values[name] ?? "");
+    out += sql.slice(last, from);
+    const literal = sqlLiteral(Object.hasOwn(values, name) ? (values[name] as string) : "");
+    // A minus right before a negative number would make `--`, which starts a comment.
+    out += out.endsWith("-") && literal.startsWith("-") ? ` ${literal}` : literal;
     last = to;
   }
   return out + sql.slice(last);

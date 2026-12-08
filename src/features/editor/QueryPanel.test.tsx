@@ -241,6 +241,19 @@ describe("QueryPanel", () => {
     expect(tab("Query 2")).toHaveFocus();
   });
 
+  it("doesn't switch tabs with Alt+Page Down while a dialog is open", async () => {
+    render(<QueryPanel />);
+    await findSqlEditor();
+    await userEvent.click(screen.getByRole("button", { name: "New tab" }));
+    await userEvent.dblClick(screen.getByRole("tab", { name: "Query 2" }));
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("{Alt>}{PageDown}{/Alt}");
+    expect(screen.getByRole("tab", { name: "Query 2", hidden: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
   it("renames a tab from a dialog opened by double-click", async () => {
     render(<QueryPanel />);
     await findSqlEditor();

@@ -95,12 +95,43 @@ describe("query tabs", () => {
   });
 
   it("keeps the tabs in local storage and reads them back", () => {
+    vi.useFakeTimers();
     setTabSql(activeTab().id, "SELECT 1");
     addTab();
     const saved = getTabs();
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
     loadTabs();
     expect(getTabs()).toEqual(saved);
     expect(JSON.parse(localStorage.getItem(KEY) ?? "")).toEqual(saved);
+  });
+
+  it("saves after a short pause in typing, not on every change", () => {
+    vi.useFakeTimers();
+    setTabSql(activeTab().id, "S");
+    vi.advanceTimersByTime(200);
+    setTabSql(activeTab().id, "SE");
+    vi.advanceTimersByTime(200);
+    expect(localStorage.getItem(KEY)).toBeNull();
+    vi.advanceTimersByTime(100);
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "").tabs[0].sql).toBe("SE");
+    vi.useRealTimers();
+  });
+
+  it.each([
+    [
+      "the page is hidden",
+      () => {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+        document.dispatchEvent(new Event("visibilitychange"));
+      },
+    ],
+    ["the page is left", () => window.dispatchEvent(new Event("pagehide"))],
+  ])("saves at once when %s", (_, leave) => {
+    setTabSql(activeTab().id, "SELECT 2");
+    leave();
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "").tabs[0].sql).toBe("SELECT 2");
+    vi.restoreAllMocks();
   });
 
   it("starts afresh when what's stored can't be read", () => {

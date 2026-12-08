@@ -111,7 +111,10 @@ test.describe("kept datasets", () => {
 
     await openWorkbench(page);
     await expect(tables(page)).toHaveText([/^machine_events Parquet · 3 columns · /]);
+    // The query tab, with its SQL, is kept across the reload too, so the new query replaces it.
+    await expect(editor(page)).toHaveText("SELECT sum(minutes) AS total FROM machine_events");
     await editor(page).click();
+    await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("SELECT * FROM machine_events");
     await page.keyboard.press("ControlOrMeta+Enter");
     await expect(summary(page)).toHaveText(/^2 rows in /);
