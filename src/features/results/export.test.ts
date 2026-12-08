@@ -5,9 +5,7 @@ import { exportFileName, exportReport, exportResult } from "./export";
 import { appendRows, clearResult, finishResult, startResult } from "./result-store";
 
 const engine = vi.hoisted(() => ({
-  exportQuery: vi.fn(
-    async (_sql: string, _format: "csv" | "parquet") => new Uint8Array([97, 44, 98]),
-  ),
+  exportQuery: vi.fn(async (_sql: string, _format: string) => new Uint8Array([97, 44, 98])),
 }));
 vi.mock("@/engine/engine", () => engine);
 
@@ -52,6 +50,23 @@ describe("export", () => {
     const blob = vi.mocked(URL.createObjectURL).mock.calls[0]?.[0] as Blob;
     expect(blob.type).toBe("text/csv");
     expect(await blob.text()).toBe("a,b");
+  });
+
+  it("downloads JSON and NDJSON with their own types and extensions", async () => {
+    expect(await exportResult("SELECT 1 AS a", "json")).toMatch(/\.json$/);
+    expect(await exportResult("SELECT 1 AS a", "ndjson")).toMatch(/\.ndjson$/);
+    const types = vi.mocked(URL.createObjectURL).mock.calls.map(([blob]) => (blob as Blob).type);
+    expect(types).toEqual(["application/json", "application/x-ndjson"]);
+  });
+
+  it("downloads an Excel workbook starting at its zip signature, dropping any stray bytes", async () => {
+    const zip = [0x50, 0x4b, 0x03, 0x04, 7];
+    engine.exportQuery.mockResolvedValueOnce(new Uint8Array([0x0a, ...zip]));
+
+    expect(await exportResult("SELECT 1 AS a", "xlsx")).toMatch(/\.xlsx$/);
+    const blob = vi.mocked(URL.createObjectURL).mock.calls[0]?.[0] as Blob;
+    expect(blob.type).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect([...new Uint8Array(await blob.arrayBuffer())]).toEqual(zip);
   });
 
   it("downloads nothing when the export fails", async () => {

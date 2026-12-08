@@ -1,6 +1,7 @@
 import {
   ArrowRightLeft,
   ChevronRight,
+  ClipboardPaste,
   Database,
   FileUp,
   Link,
@@ -45,6 +46,7 @@ import {
   importFiles,
   importUrl,
   isConvertible,
+  pasteTable,
   profileSql,
   rowsSql,
   subscribeToCatalog,
@@ -56,6 +58,7 @@ import { parseRemoteUrl } from "./remote";
 
 const formatLabels: Readonly<Record<FileFormat, string>> = {
   csv: "CSV",
+  tsv: "Pasted",
   parquet: "Parquet",
   json: "JSON",
   jsonl: "JSON lines",
@@ -661,6 +664,11 @@ export function CatalogPanel({ ref }: { ref?: Ref<CatalogHandle> }) {
         <TooltipProvider>
           <div className="flex gap-1">
             <AddUrlButton />
+            <HeaderButton
+              label="Paste table"
+              icon={<ClipboardPaste aria-hidden />}
+              onClick={() => void pasteTable()}
+            />
             <HeaderButton
               label="Import files"
               icon={<FileUp aria-hidden />}

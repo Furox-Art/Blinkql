@@ -2,8 +2,11 @@
 
 import { keywords } from "@/features/editor/duckdb-words";
 
-/** "duckdb" is a database file, which holds any number of tables. */
-export type FileFormat = "csv" | "parquet" | "json" | "jsonl" | "xlsx" | "duckdb";
+/**
+ * "tsv" is a pasted table: tab-separated with a header row, so nothing is left to the sniffer.
+ * "duckdb" is a database file, which holds any number of tables.
+ */
+export type FileFormat = "csv" | "tsv" | "parquet" | "json" | "jsonl" | "xlsx" | "duckdb";
 
 const formatsByExtension: Readonly<Record<string, FileFormat>> = {
   csv: "csv",
@@ -100,6 +103,8 @@ export function readerFor(format: Exclude<FileFormat, "duckdb">, path: string): 
   switch (format) {
     case "csv":
       return `read_csv(${file})`;
+    case "tsv":
+      return `read_csv(${file}, delim = '\\t', header = true)`;
     case "parquet":
       return `read_parquet(${file})`;
     case "json":

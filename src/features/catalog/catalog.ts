@@ -352,6 +352,42 @@ async function importSources(sources: readonly Source[], keepCopies: boolean): P
   }
 }
 
+/** Whether `text`, e.g. from the clipboard, is a table copied from a spreadsheet: tab-separated. */
+export function isPastedTable(text: string): boolean {
+  return text.includes("\t");
+}
+
+/**
+ * Imports tab-separated `text`, such as cells copied from a spreadsheet, as a table named pasted_1,
+ * pasted_2 and so on, its first row the header. A copy is kept like an imported file's.
+ */
+export function importPastedTable(text: string): Promise<void> {
+  let number = 1;
+  while (takenNames.has(`pasted_${number}`)) number++;
+  const name = `pasted_${number}`;
+  const source = new File([text], `${name}.tsv`, { type: "text/tab-separated-values" });
+  return importSources([{ source, name, format: "tsv" }], true);
+}
+
+/** Imports the table on the clipboard, or reports why it can't with the import failures. */
+export async function pasteTable(): Promise<void> {
+  let text: string;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    return reportPasteFailure(
+      "This browser didn't allow reading it. Press Ctrl+V or ⌘V on the page instead.",
+    );
+  }
+  if (isPastedTable(text)) return importPastedTable(text);
+  reportPasteFailure("It doesn't hold a table. Copy cells from a spreadsheet, then try again.");
+}
+
+function reportPasteFailure(message: string): void {
+  const failure = { fileName: "the clipboard", message };
+  update((current) => ({ ...current, failures: [failure], warnings: [] }));
+}
+
 /** Reads the file at `url` as a table. The engine fetches only the parts of it a query needs. */
 export function importUrl(url: URL): Promise<void> {
   return importFiles([url]);

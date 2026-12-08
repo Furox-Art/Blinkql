@@ -113,6 +113,40 @@ test.describe("file import", () => {
     ]);
   });
 
+  test("imports a table pasted outside the editor, and keeps a paste in the editor as text", async ({
+    page,
+    context,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Only Chromium lets a test grant clipboard access.");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openWorkbench(page);
+    const copy = (text: string) =>
+      page.evaluate((text) => navigator.clipboard.writeText(text), text);
+    const editor = page.getByRole("textbox", { name: "SQL editor" });
+    await copy("machine\tminutes\nM-01\t42\nM-02\t7\n");
+
+    await editor.click();
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(editor).toContainText("M-01");
+    await expect(tableList(page)).toHaveCount(0);
+    await page.getByRole("heading", { name: "Tables" }).click();
+    await page.keyboard.press("ControlOrMeta+v");
+
+    await expect(tableList(page).getByRole("treeitem")).toHaveText([
+      /^pasted_1 Pasted · 2 columns · \d+ B · pasted_1\.tsv$/,
+    ]);
+
+    await copy("id\tname\n1\tpress\n");
+    await page.getByRole("button", { name: "Paste table" }).click();
+
+    await expect(tableList(page).getByRole("treeitem")).toHaveText([
+      /^pasted_1 Pasted · 2 columns/,
+      /^pasted_2 Pasted · 2 columns/,
+    ]);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  });
+
   test("gives a second file with the same name its own table", async ({ page }) => {
     await openWorkbench(page);
 

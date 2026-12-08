@@ -30,6 +30,14 @@
 <p>While a file imports, the sidebar says <strong>Importing</strong> and the file's name. When it's done, the table appears under <strong>Tables</strong> with its format, number of columns, size and file name. If a file can't be read, the sidebar says <strong>Couldn't import</strong>, the file's name and the reason.</p>
 <p>Your files aren't uploaded. The browser reads each file where it is, a part at a time as queries need it.</p>
 
+<h2>Paste a table from a spreadsheet</h2>
+<p>Copy cells in Excel, Google Sheets or another spreadsheet, including the header row. Then do one of these:</p>
+<ul>
+<li>Click an empty part of the workbench, outside the editor, and press <kbd>Ctrl</kbd>+<kbd>V</kbd> (<kbd>⌘</kbd>+<kbd>V</kbd> on a Mac).</li>
+<li>Click <strong>Paste table</strong>, the clipboard icon next to the <strong>Tables</strong> heading, or choose <strong>Paste table</strong> in the command palette. The browser may ask to let Blinkql see the clipboard.</li>
+</ul>
+<p>The first row becomes the column names. The table is named <code>pasted_1</code>, then <code>pasted_2</code> and so on, and is kept between visits like an imported file. Pasting into the editor still pastes the text.</p>
+
 <h2>Find a table's name</h2>
 <p>Blinkql names each table after its file, so you can usually type the name in SQL without quotes. It lowercases the name, drops the extension and replaces spaces and other punctuation with underscores. A name that would start with a digit gets <code>t_</code> in front, and a name already in use gets a number after it.</p>
 <table>

@@ -21,6 +21,7 @@ import { type CatalogHandle, CatalogPanel } from "@/features/catalog/CatalogPane
 import {
   followQueries,
   getCatalog,
+  pasteTable,
   restoreDatasets,
   subscribeToCatalog,
 } from "@/features/catalog/catalog";
@@ -141,6 +142,7 @@ function Commands({
     },
     { id: "templates", label: "Browse templates", run: () => templates.current?.open() },
     { id: "import", label: "Import files", run: () => catalogPanel.current?.importFiles() },
+    { id: "paste", label: "Paste table", run: () => void pasteTable() },
     ...samples.map(({ name, title }) => ({
       id: `sample-${name}`,
       label: `Load sample data: ${title}`,
