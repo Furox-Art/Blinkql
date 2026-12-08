@@ -21,6 +21,7 @@ import { type CatalogHandle, CatalogPanel } from "@/features/catalog/CatalogPane
 import {
   followQueries,
   getCatalog,
+  pasteTable,
   restoreDatasets,
   subscribeToCatalog,
 } from "@/features/catalog/catalog";
@@ -47,6 +48,7 @@ import {
 import { HistoryPanel } from "@/features/history/HistoryPanel";
 import { startHistory } from "@/features/history/history";
 import { ExportButtons, type ExportHandle, exportFormats } from "@/features/results/ExportButtons";
+import { GridBar } from "@/features/results/GridBar";
 import { cancelQuery, getQueryRun, subscribeToQueryRun } from "@/features/results/query-run";
 import { ResultsTable } from "@/features/results/ResultsTable";
 import { samples } from "@/features/samples/samples";
@@ -183,6 +185,7 @@ function Commands({
     },
     { id: "templates", label: "Browse templates", run: () => templates.current?.open() },
     { id: "import", label: "Import files", run: () => catalogPanel.current?.importFiles() },
+    { id: "paste", label: "Paste table", run: () => void pasteTable() },
     ...samples.map(({ name, title }) => ({
       id: `sample-${name}`,
       label: `Load sample data: ${title}`,
@@ -355,6 +358,7 @@ export function App() {
           </div>
           {/* The table stays mounted under the chart, so it keeps its scroll and selection. */}
           <div hidden={showChart} className="relative flex min-h-0 flex-1 flex-col">
+            <GridBar />
             {/* Reports each render of the results to the benchmark in profiling builds. */}
             <Profiler id="results" onRender={recordCommit}>
               <ResultsTable />
