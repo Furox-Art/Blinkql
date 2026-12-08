@@ -29,6 +29,9 @@ const formatsByExtension: Readonly<Record<string, FileFormat>> = {
   db: "duckdb",
   sqlite: "sqlite",
   sqlite3: "sqlite",
+  db3: "sqlite",
+  s3db: "sqlite",
+  sl3: "sqlite",
 };
 
 /** The `accept` value for file pickers. */

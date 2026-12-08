@@ -23,6 +23,9 @@ describe("detectFormat", () => {
     ["Warehouse.DuckDB", "duckdb"],
     ["shop.sqlite", "sqlite"],
     ["Shop.SQLITE3", "sqlite"],
+    ["shop.db3", "sqlite"],
+    ["Shop.S3DB", "sqlite"],
+    ["shop.sl3", "sqlite"],
   ])("reads %s as %s", (fileName, format) => {
     expect(detectFormat(fileName)).toBe(format);
   });
@@ -36,7 +39,7 @@ describe("detectFormat", () => {
 
   it("lists every accepted extension for the file picker", () => {
     expect(acceptedExtensions).toBe(
-      ".csv,.tsv,.parquet,.json,.jsonl,.ndjson,.xlsx,.duckdb,.db,.sqlite,.sqlite3",
+      ".csv,.tsv,.parquet,.json,.jsonl,.ndjson,.xlsx,.duckdb,.db,.sqlite,.sqlite3,.db3,.s3db,.sl3",
     );
   });
 });
