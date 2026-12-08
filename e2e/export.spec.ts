@@ -143,10 +143,9 @@ test.describe("Export", () => {
       ]);
   });
 
-  test("exports the result as JSON that imports back as the same table", async ({ page }) => {
+  test("exports the result as JSON that imports back with the same values", async ({ page }) => {
     test.setTimeout(60_000);
     await runSql(page, TYPED_SQL, 2);
-    const shown = await rowTexts(page);
 
     const file = await download(page, "Export as JSON");
 
@@ -155,7 +154,13 @@ test.describe("Export", () => {
     const table = await importDownload(page, file, "json");
     await expect(tableItem(page, table)).toContainText("JSON · 4 columns");
     await replaceSql(page, `SELECT * FROM ${table}`);
-    await expect.poll(() => rowTexts(page)).toEqual(shown);
+    // Decimals come back as doubles, so 2.50 shows as 2.5.
+    await expect
+      .poll(() => rowTexts(page))
+      .toEqual([
+        ["1", "2.5", "2026-12-08", "press"],
+        ["2", "3.75", "2026-12-09", "lathe"],
+      ]);
   });
 
   test("exports the result as NDJSON, one object per line", async ({ page }) => {
