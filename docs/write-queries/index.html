@@ -22,6 +22,28 @@ ORDER BY on_time_pct DESC</code></pre>
 <p>To run the query, press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac) or click <strong>Run</strong>. To run only part of what's in the editor, select that part first. This is how you keep several queries in the editor and run one at a time.</p>
 <p>While a query runs, the button shows <strong>Running</strong> and the time so far. The first rows appear in the results as soon as the engine has them, and the rest follow. When the query ends, the bar under the editor shows how many rows it returned and how long it took, such as <strong>8 rows in 40 ms</strong>. A new result replaces the previous one.</p>
 
+<h2>Work in several tabs</h2>
+<p>Each tab above the editor holds its own query. The results below always show the query that ran last, whichever tab it came from. Your tabs and their SQL stay in your browser, so they're still there after a reload.</p>
+<ul>
+<li>To open a tab, click <strong>New tab</strong> (the plus button), or choose <strong>New query tab</strong> in the command palette.</li>
+<li>To switch tabs, click one, or press <kbd>Alt</kbd>+<kbd>Page Down</kbd> and <kbd>Alt</kbd>+<kbd>Page Up</kbd> (<kbd>⌥</kbd> on a Mac). With a tab focused, <kbd>←</kbd> and <kbd>→</kbd> move between them.</li>
+<li>To rename a tab, double-click it, focus it and press <kbd>F2</kbd>, or choose <strong>Rename query tab</strong> in the command palette.</li>
+<li>To close a tab, click its cross, or focus it and press <kbd>Delete</kbd>. Its SQL is gone once it's closed, so save a query you want to keep first. The last tab can't be closed.</li>
+</ul>
+<p>A share link opened while the current tab has SQL in it opens in a new tab.</p>
+
+<h2>Format a query</h2>
+<p>To lay out a query with one clause per line and even spacing, press <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> (<kbd>⇧</kbd>+<kbd>⌥</kbd>+<kbd>F</kbd> on a Mac) in the editor, or choose <strong>Format SQL</strong> in the command palette. With part of the query selected, only that part is formatted. One undo puts it back as it was. If the query has a mistake, such as a missing bracket, it isn't changed and the bar under the editor says so.</p>
+
+<h2>Use parameters</h2>
+<p>To change a value without editing the query, write it as a parameter: a <code>$</code> followed by a name, such as <code>$carrier</code>. An input box for each parameter appears under the editor. Type the value there and run the query, or press <kbd>Enter</kbd> in the box.</p>
+<pre><code>SELECT *
+FROM shipments
+WHERE carrier = $carrier
+  AND weight_kg &gt; $min_weight</code></pre>
+<p>A value that's a number, such as <code>250</code> or <code>2.5</code>, goes into the query as a number. Anything else goes in as quoted text, so <code>Deccan Haulage</code> becomes <code>'Deccan Haulage'</code>. For a date, add the cast in the query, such as <code>$from::DATE</code>. An empty box is empty text. A <code>$name</code> inside quotes or a comment isn't a parameter, and neither is a number such as <code>$1</code>. Each tab keeps its own values.</p>
+<p>The history and share links hold the query as it ran, with the values in it.</p>
+
 <h2>Cancel a running query</h2>
 <p>To cancel a running query, press <kbd>Esc</kbd> anywhere on the page, or click <strong>Cancel</strong>, which appears next to <strong>Run</strong> while a query runs. You can also choose <strong>Cancel query</strong> in the command palette. The bar under the editor then says <strong>Cancelled after</strong> and the time, and Blinkql clears the results, even if some rows had arrived.</p>
 <p>Running another query cancels the one that's running. A single statement that only reads, such as a <code>SELECT</code>, stops in the engine straight away. A query of several statements, or one that changes data such as <code>INSERT</code>, can't be stopped once it's sent. The engine finishes it, and Blinkql doesn't show its result.</p>

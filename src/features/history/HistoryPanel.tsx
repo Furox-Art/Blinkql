@@ -2,6 +2,8 @@ import { Copy, FolderOpen, Pencil, Play, Save, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { editorContents, replaceEditorContents } from "@/features/editor/insert";
+import { substituteParams } from "@/features/editor/params";
+import { activeTab } from "@/features/editor/tabs";
 import { formatDuration, formatRows } from "@/features/results/format";
 import { runQuery } from "@/features/results/query-run";
 import {
@@ -22,10 +24,10 @@ const time = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle:
 const inputClass =
   "h-6 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30";
 
-/** Puts `sql` in the editor and runs it, so the editor shows what ran. */
+/** Puts `sql` in the editor and runs it, with the active tab's parameter values, as Run would. */
 function openAndRun(sql: string): void {
   replaceEditorContents(sql);
-  void runQuery(sql, 0);
+  void runQuery(substituteParams(sql, activeTab().params), 0);
 }
 
 function Outcome({ entry }: { entry: HistoryEntry }) {

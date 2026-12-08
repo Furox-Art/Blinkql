@@ -31,7 +31,20 @@ import { CommandPalette } from "@/features/commands/CommandPalette";
 import type { Command } from "@/features/commands/command";
 import { ShortcutsDialog } from "@/features/commands/ShortcutsDialog";
 import { QueryPanel, type QueryPanelHandle } from "@/features/editor/QueryPanel";
-import { runShortcut } from "@/features/editor/shortcut";
+import {
+  formatShortcut,
+  nextTabShortcut,
+  previousTabShortcut,
+  runShortcut,
+} from "@/features/editor/shortcut";
+import {
+  activeTab,
+  addTab,
+  closeTab,
+  getTabs,
+  moveTab,
+  subscribeToTabs,
+} from "@/features/editor/tabs";
 import { HistoryPanel } from "@/features/history/HistoryPanel";
 import { startHistory } from "@/features/history/history";
 import { ExportButtons, type ExportHandle, exportFormats } from "@/features/results/ExportButtons";
@@ -115,6 +128,7 @@ function Commands({
 }) {
   const queryRun = useSyncExternalStore(subscribeToQueryRun, getQueryRun);
   const catalog = useSyncExternalStore(subscribeToCatalog, getCatalog);
+  const { tabs } = useSyncExternalStore(subscribeToTabs, getTabs);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const commands: Command[] = [
     {
@@ -130,6 +144,34 @@ function Commands({
       shortcut: "Esc",
       disabled: queryRun.state !== "running",
       run: cancelQuery,
+    },
+    {
+      id: "format",
+      label: "Format SQL",
+      shortcut: formatShortcut.label,
+      run: () => queryPanel.current?.format(),
+    },
+    { id: "new-tab", label: "New query tab", run: () => addTab() },
+    { id: "rename-tab", label: "Rename query tab", run: () => queryPanel.current?.renameTab() },
+    {
+      id: "close-tab",
+      label: "Close query tab",
+      disabled: tabs.length === 1,
+      run: () => closeTab(activeTab().id),
+    },
+    {
+      id: "next-tab",
+      label: "Next query tab",
+      shortcut: nextTabShortcut.label,
+      disabled: tabs.length === 1,
+      run: () => moveTab(1),
+    },
+    {
+      id: "previous-tab",
+      label: "Previous query tab",
+      shortcut: previousTabShortcut.label,
+      disabled: tabs.length === 1,
+      run: () => moveTab(-1),
     },
     { id: "table", label: "Show table", run: () => onShowChart(false) },
     { id: "chart", label: "Show chart", run: () => onShowChart(true) },
