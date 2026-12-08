@@ -117,6 +117,51 @@ describe("ExportButtons", () => {
     expect(await screen.findByText("Downloaded blinkql-report.html")).toBeInTheDocument();
   });
 
+  it("exports as Excel, JSON and NDJSON", async () => {
+    const user = userEvent.setup();
+    render(<ExportButtons />);
+    await finishQuery("SELECT 1 AS a");
+
+    for (const label of ["Excel", "JSON", "NDJSON"]) {
+      await user.click(screen.getByRole("button", { name: `Export as ${label}` }));
+    }
+
+    expect(exporter.exportResult.mock.calls.map(([, format]) => format)).toEqual([
+      "xlsx",
+      "json",
+      "ndjson",
+    ]);
+  });
+
+  it("warns before an Excel export with more rows than a sheet holds and offers CSV instead", async () => {
+    const user = userEvent.setup();
+    render(<ExportButtons />);
+    // A sheet holds 1,048,576 rows, one of them the header.
+    await finishQuery("SELECT * FROM big", new Int32Array(1_048_576));
+
+    await user.click(screen.getByRole("button", { name: "Export as Excel" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Too many rows for Excel" });
+    expect(dialog).toHaveTextContent("1,048,576 rows");
+    expect(exporter.exportResult).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Export as CSV instead" }));
+
+    expect(exporter.exportResult).toHaveBeenCalledWith("SELECT * FROM big", "csv");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("exports a result that fits a sheet as Excel without asking", async () => {
+    const user = userEvent.setup();
+    render(<ExportButtons />);
+    await finishQuery("SELECT * FROM big", new Int32Array(1_048_575));
+
+    await user.click(screen.getByRole("button", { name: "Export as Excel" }));
+
+    expect(exporter.exportResult).toHaveBeenCalledWith("SELECT * FROM big", "xlsx");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("ignores an export through its handle when the query returned no rows", async () => {
     const buttons = createRef<ExportHandle>();
     render(<ExportButtons ref={buttons} />);
