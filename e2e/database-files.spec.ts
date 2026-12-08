@@ -72,10 +72,7 @@ const cells = (page: Page) =>
   page.getByRole("grid", { name: "Results" }).getByRole("row").getByRole("gridcell");
 
 test.describe("database files", () => {
-  test("imports every table of a DuckDB database, read-only, and keeps it between visits", async ({
-    page,
-  }) => {
-    test.setTimeout(90_000);
+  test("imports every table of a DuckDB database, read-only", async ({ page }) => {
     await openWorkbench(page);
 
     await page.getByLabel("Import files").setInputFiles(shopDatabase);
@@ -95,6 +92,31 @@ test.describe("database files", () => {
 
     await runSql(page, "INSERT INTO shop.customers VALUES (3, 'Cleo')");
     await expect(page.getByText(/read-only/i).first()).toBeVisible();
+  });
+
+  test("keeps a DuckDB database between visits", async ({ page, browserName }) => {
+    test.skip(
+      browserName === "webkit",
+      "Playwright's WebKit can't open the Origin Private File System; see persistence.spec.ts.",
+    );
+    // It starts the engine twice.
+    test.slow();
+    await openWorkbench(page);
+    await page.getByLabel("Import files").setInputFiles(shopDatabase);
+    await expect(tables(page)).toHaveCount(3);
+    // The copy is kept in the background.
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const root = await navigator.storage.getDirectory();
+          const datasets = await root.getDirectoryHandle("datasets", { create: true });
+          return datasets.getFileHandle("manifest.json").then(
+            async (handle) => (await handle.getFile()).text(),
+            () => "",
+          );
+        }),
+      )
+      .toContain('"name":"shop.duckdb"');
 
     await page.reload();
     await expect(tables(page)).toHaveText(

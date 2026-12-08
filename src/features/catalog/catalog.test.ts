@@ -244,6 +244,46 @@ describe("catalog", () => {
     expect(getCatalog().tables.map(({ name }) => name)).toEqual(["a", "b"]);
   });
 
+  it("keeps a forgotten database table forgotten, and every table's name, in a restarted engine", async () => {
+    engine.databaseTables = [
+      { schema_name: "main", table_name: "a" },
+      { schema_name: "main", table_name: "b" },
+    ];
+    await importFiles([duckdbFile("shop.duckdb")]);
+    await forgetTable("a");
+    await importFiles([csv("a.csv")]);
+
+    engine.query.mockClear();
+    await reimportTables();
+
+    expect(engine.query).not.toHaveBeenCalledWith(
+      `CREATE VIEW "a" AS SELECT * FROM "shop"."main"."a"`,
+    );
+    expect(getCatalog().tables.map(({ name, format }) => [name, format])).toEqual([
+      ["b", "duckdb"],
+      ["a", "csv"],
+    ]);
+  });
+
+  it("attaches a database file called main under another name, as main is reserved", async () => {
+    engine.databaseTables = [{ schema_name: "main", table_name: "a" }];
+
+    await importFiles([duckdbFile("main.duckdb")]);
+
+    expect(engine.query).toHaveBeenCalledWith(`ATTACH 'main_2.duckdb' AS "main_2" (READ_ONLY)`);
+  });
+
+  it("says why a database on the web can't be read before attaching it", async () => {
+    fetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+    await importUrl(new URL("https://example.com/shop.duckdb"));
+
+    expect(engine.registerUrl).not.toHaveBeenCalled();
+    expect(getCatalog().failures).toEqual([
+      { fileName: "https://example.com/shop.duckdb", message: NO_CORS_MESSAGE },
+    ]);
+  });
+
   it("registers each file and creates a view named after it", async () => {
     const file = csv("Orders.csv");
     await importFiles([file]);

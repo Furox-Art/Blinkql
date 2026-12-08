@@ -271,9 +271,11 @@ function TableItem({
           tabIndex={-1}
           aria-label={`${imported ? "Forget" : "Drop"} ${table.name}`}
           title={
-            isImported(table)
-              ? "Forget (Delete): remove the table and the copy kept in this browser"
-              : `Drop (Delete): remove the ${table.kind} from the engine`
+            !isImported(table)
+              ? `Drop (Delete): remove the ${table.kind} from the engine`
+              : table.database
+                ? "Forget (Delete): remove the table. The database's copy kept in this browser goes with its last table"
+                : "Forget (Delete): remove the table and the copy kept in this browser"
           }
           onClick={(event) => {
             event.stopPropagation();

@@ -36,6 +36,8 @@ export type ImportedTable = {
   source: File | URL;
   /** For a table of a database file, the name the database is attached under. */
   database?: string;
+  /** For a table of a database file, its schema and name in the database. */
+  from?: readonly [schema: string, table: string];
 };
 
 /** A table or view made in SQL, such as with CREATE TABLE … AS SELECT. */
@@ -77,8 +79,11 @@ export type Catalog = {
   storageUnavailable: boolean;
 };
 
-/** A file or URL to import and, for one imported before, the name and format its table had. */
-type Source = { source: File | URL; name?: string; format?: FileFormat };
+/**
+ * A file or URL to import and, for one imported before, the name and format its table had, and
+ * for a database, the tables it had.
+ */
+type Source = { source: File | URL; name?: string; format?: FileFormat; tables?: ImportedTable[] };
 
 const empty: Catalog = {
   tables: [],
@@ -93,8 +98,8 @@ let catalog = empty;
 let restoring: Promise<void> | null = null;
 /** Table names in use or claimed by an import in progress, so concurrent imports can't clash. */
 const takenNames = new Set<string>();
-/** Names database files are attached under; DuckDB's own databases have the first three. */
-const RESERVED_DATABASES = ["memory", "system", "temp"];
+/** Names database files are attached under; DuckDB has or reserves these. */
+const RESERVED_DATABASES = ["main", "memory", "system", "temp"];
 const databases = new Set<string>();
 const listeners = new Set<() => void>();
 
@@ -133,13 +138,15 @@ async function importFile({ source, ...previous }: Source): Promise<ImportedTabl
   const fileName = source instanceof URL ? remoteFileName(source) : source.name;
   const format = previous.format ?? detectFormat(fileName);
   if (!format) throw new Error(unsupportedFormatMessage(fileName));
-  if (format === "duckdb") return importDatabase(source, previous.name ?? fileName);
   if (source instanceof URL) {
     const warning = await probeRemoteFile(source);
     if (warning) {
       const warned = { fileName: source.href, message: warning };
       update((current) => ({ ...current, warnings: [...current.warnings, warned] }));
     }
+  }
+  if (format === "duckdb") {
+    return importDatabase(source, previous.name ?? fileName, previous.tables);
   }
 
   const name = tableNameFor(previous.name ?? fileName, taken());
@@ -186,7 +193,11 @@ const UNREADABLE_DATABASE_MESSAGE =
  * Attaches the DuckDB database file `source` read-only, under a name made from `fileName`, and
  * gives each of its tables a view named after it.
  */
-async function importDatabase(source: File | URL, fileName: string): Promise<ImportedTable[]> {
+async function importDatabase(
+  source: File | URL,
+  fileName: string,
+  previous?: readonly ImportedTable[],
+): Promise<ImportedTable[]> {
   // A .db file may be a SQLite database instead.
   if (source instanceof File && isSqlite(new Uint8Array(await source.slice(0, 16).arrayBuffer()))) {
     throw new Error(SQLITE_MESSAGE);
@@ -205,17 +216,23 @@ async function importDatabase(source: File | URL, fileName: string): Promise<Imp
     } catch {
       throw new Error(UNREADABLE_DATABASE_MESSAGE);
     }
+    // Imported before, its tables come back under their names, and forgotten ones stay forgotten.
+    const wanted =
+      previous?.flatMap(({ name, from }) => (from ? [{ name, from }] : [])) ??
+      (await query(DATABASE_TABLES_SQL(database))).toArray().map((row) => {
+        const from = [String(row.schema_name), String(row.table_name)] as const;
+        return { name: from[1], from };
+      });
     const tables: ImportedTable[] = [];
-    for (const row of (await query(DATABASE_TABLES_SQL(database))).toArray()) {
-      const name = tableNameFor(String(row.table_name), taken());
+    for (const { from, ...table } of wanted) {
+      const name = tableNameFor(table.name, taken());
       takenNames.add(name);
       views.push(name);
-      const from = [database, String(row.schema_name), String(row.table_name)];
       await query(
-        `CREATE VIEW ${quoteIdentifier(name)} AS SELECT * FROM ${from.map(quoteIdentifier).join(".")}`,
+        `CREATE VIEW ${quoteIdentifier(name)} AS SELECT * FROM ${[database, ...from].map(quoteIdentifier).join(".")}`,
       );
       const columns = await describeTable(name);
-      tables.push({ name, fileName: displayName(source), format, columns, source, database });
+      tables.push({ name, fileName: displayName(source), format, columns, source, database, from });
     }
     if (tables.length === 0) throw new Error("The database has no tables.");
     measureSince(measures.import, started);
@@ -346,11 +363,14 @@ export function importUrl(url: URL): Promise<void> {
  */
 export async function reimportTables(): Promise<void> {
   const sources: Source[] = [];
-  for (const { source, name, format, database } of catalog.tables) {
+  for (const table of catalog.tables) {
+    const { source, name, format, database } = table;
     // A database's tables come back together, when it's imported again.
+    const imported = database && sources.find((other) => other.source === source);
     if (!database) sources.push({ source, name, format });
-    else if (!sources.some((other) => other.source === source)) {
-      sources.push({ source, name: filePath({ name: database, format }), format });
+    else if (imported) imported.tables?.push(table);
+    else {
+      sources.push({ source, name: filePath({ name: database, format }), format, tables: [table] });
     }
   }
   takenNames.clear();
