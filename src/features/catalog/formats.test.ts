@@ -21,6 +21,8 @@ describe("detectFormat", () => {
     ["Plant.XLSX", "xlsx"],
     ["shop.db", "duckdb"],
     ["Warehouse.DuckDB", "duckdb"],
+    ["shop.sqlite", "sqlite"],
+    ["Shop.SQLITE3", "sqlite"],
   ])("reads %s as %s", (fileName, format) => {
     expect(detectFormat(fileName)).toBe(format);
   });
@@ -33,7 +35,9 @@ describe("detectFormat", () => {
   );
 
   it("lists every accepted extension for the file picker", () => {
-    expect(acceptedExtensions).toBe(".csv,.tsv,.parquet,.json,.jsonl,.ndjson,.xlsx,.duckdb,.db");
+    expect(acceptedExtensions).toBe(
+      ".csv,.tsv,.parquet,.json,.jsonl,.ndjson,.xlsx,.duckdb,.db,.sqlite,.sqlite3",
+    );
   });
 });
 
@@ -44,8 +48,10 @@ describe("isSqlite", () => {
     expect(isSqlite(encode("\0\0\0\0\0\0\0\0DUCK"))).toBe(false);
   });
 
-  it("says why a .sqlite file can't be imported", () => {
-    expect(unsupportedFormatMessage("shop.sqlite3")).toMatch(/^SQLite databases can't be opened/);
+  it("lists SQLite among the formats it can read", () => {
+    expect(unsupportedFormatMessage("notes.txt")).toBe(
+      "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines, DuckDB or SQLite file",
+    );
   });
 });
 

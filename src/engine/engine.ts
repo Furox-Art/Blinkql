@@ -330,6 +330,26 @@ export async function registerUrl(name: string, url: string): Promise<void> {
   await db.registerFileURL(name, url, DuckDBDataProtocol.HTTP, false);
 }
 
+/**
+ * Creates table `name` from `bytes`, an Arrow IPC stream. Rejects with an EngineCrashedError like
+ * query().
+ */
+export async function insertArrowIpc(name: string, bytes: Uint8Array): Promise<void> {
+  if (status.state === "crashed") throw status.error;
+  const { connection, crashed, takeConnection } = await getEngine();
+  const giveBack = await takeConnection();
+  try {
+    await Promise.race([
+      connection.insertArrowFromIPCStream(bytes, { name, create: true }),
+      crashed,
+    ]);
+  } catch (error) {
+    throw isCrash(error) ? crash(error) : error;
+  } finally {
+    giveBack();
+  }
+}
+
 /** Forgets a file registered with `registerFile()` or `registerUrl()`. */
 export async function unregisterFile(name: string): Promise<void> {
   if (status.state === "crashed") throw status.error;

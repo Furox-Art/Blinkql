@@ -155,14 +155,10 @@ test.describe("database files", () => {
       ]);
 
     const alert = page.getByRole("alert");
-    for (const name of ["secret.duckdb", "broken.duckdb"]) {
+    // The last two are only a SQLite file's first bytes.
+    for (const name of ["secret.duckdb", "broken.duckdb", "old.db", "shop.sqlite"]) {
       await expect(alert).toContainText(
         `Couldn't import ${name}: The database can't be read. It may be encrypted`,
-      );
-    }
-    for (const name of ["old.db", "shop.sqlite"]) {
-      await expect(alert).toContainText(
-        `Couldn't import ${name}: SQLite databases can't be opened yet.`,
       );
     }
     await expect(page.getByRole("tree", { name: "Tables" })).toHaveCount(0);
