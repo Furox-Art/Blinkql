@@ -47,9 +47,12 @@ body:
       label: File format
       multiple: true
       options:
-        - CSV
+        - CSV / TSV
+        - Excel (.xlsx)
         - Parquet
         - JSON / JSON-lines
+        - DuckDB database
+        - SQLite database
         - Remote file (URL)
         - Not file-related
   - type: input
