@@ -66,6 +66,8 @@ export const shortcutGroups: { title: string; shortcuts: [action: string, keys: 
       ["Select cells", keys("Shift", "arrows")],
       ["Copy the selected cells", keys("Mod", "C")],
       ["Narrow or widen the column", `${keys("Alt", "←")} / ${keys("Alt", "→")}`],
+      ["Sort by the column, on its header", "Enter"],
+      ["Open the column's menu", keys("Alt", "↓")],
     ],
   },
 ];

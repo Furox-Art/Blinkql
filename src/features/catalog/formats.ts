@@ -71,7 +71,8 @@ export function sqlName(name: string): string {
   return /^[a-z_][a-z0-9_]*$/.test(name) && !keywordSet.has(name) ? name : quoteIdentifier(name);
 }
 
-function quoteString(value: string): string {
+/** Quotes `value` as a SQL string literal. */
+export function quoteString(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 

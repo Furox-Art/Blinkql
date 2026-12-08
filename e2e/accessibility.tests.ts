@@ -140,5 +140,30 @@ export function accessibilityTests(colorScheme: "light" | "dark") {
       await expect(page.getByRole("alert")).toBeVisible();
       await expectNoViolations(page, makeAxeBuilder(), "an error shown");
     });
+
+    test("sorting, filtering and column statistics", async ({ page, makeAxeBuilder }) => {
+      test.setTimeout(FLOW_TIMEOUT);
+      await openWorkbench(page);
+      await run(page, READINGS);
+      await expect(summary(page)).toHaveText(/^20 rows in /, { timeout: QUERY_TIMEOUT });
+      const grid = page.getByRole("grid", { name: "Results" });
+      await grid.getByRole("columnheader", { name: "machine" }).getByText("machine").click();
+      await page.getByRole("searchbox", { name: "Search the results" }).fill("M1");
+      await expect(
+        page.getByRole("list", { name: "Sort and filters" }).getByRole("listitem"),
+      ).toHaveCount(2);
+      await expectNoViolations(page, makeAxeBuilder(), "a sort and a search in use");
+
+      await grid.focus();
+      await page.keyboard.press("Alt+ArrowDown");
+      await expect(page.getByRole("menu", { name: "machine column" })).toBeVisible();
+      await expectNoViolations(page, makeAxeBuilder(), "a column's menu open");
+      await page.getByRole("menuitem", { name: "Column statistics" }).click();
+      const stats = page.getByRole("dialog", { name: "Statistics for machine" });
+      await expect(stats.getByText("Distinct values")).toBeVisible({ timeout: QUERY_TIMEOUT });
+      await expectNoViolations(page, makeAxeBuilder(), "a column's statistics open");
+      await page.keyboard.press("Escape");
+      await expect(stats).toBeHidden();
+    });
   });
 }

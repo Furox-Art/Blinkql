@@ -1,6 +1,7 @@
 // biome-ignore-all lint/a11y/useSemanticElements: a virtualized grid can't be a <table>; it positions its rows itself, so it uses ARIA grid roles
 // biome-ignore-all lint/a11y/useFocusableInteractive: the grid keeps the focus and points at the active cell with aria-activedescendant, so rows and cells take none
 import type { DataType } from "apache-arrow";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -16,8 +17,17 @@ import {
   useSyncExternalStore,
 } from "react";
 import { afterNextPaint, measureSince, measures } from "@/lib/user-timing";
+import { ColumnTools } from "./ColumnTools";
 import { displayFor, isNumeric } from "./cells";
-import { getQueryRun, subscribeToQueryRun } from "./query-run";
+import {
+  canRewrite,
+  getGridView,
+  nextSort,
+  type Sort,
+  type SortDirection,
+  subscribeToGridView,
+} from "./grid-view";
+import { getQueryRun, runGridView, subscribeToQueryRun } from "./query-run";
 import { getResult, type Result, readCell, subscribeToResult } from "./result-store";
 import { type Cell, selectionBounds, selectionText } from "./selection";
 
@@ -50,6 +60,15 @@ const RESIZE_STEP_PX = 16;
 
 /** Whether the last query failed: the one thing about the query run the table depends on. */
 const lastRunFailed = () => getQueryRun().state === "failed";
+
+/** The grid's sort: the one thing about the grid's view the table shows. */
+const gridSort = () => getGridView().sort;
+
+/** Sorts by `column` as clicking its header does: ascending, descending, then not at all. */
+function toggleSort(column: string): void {
+  const view = getGridView();
+  if (canRewrite(view)) runGridView({ ...view, sort: nextSort(view.sort, column) });
+}
 
 function alignment(type: DataType): string {
   return isNumeric(type) ? "text-right" : "text-left";
@@ -185,14 +204,23 @@ const Row = memo(function Row({ top, ...props }: RowProps & { top: number }) {
 });
 
 type HeaderRowProps = Omit<RowProps, "index" | "displays"> & {
-  /** The id of the text that tells screen readers how to resize a column. */
+  sort: Sort | null;
+  /** The id of the text that tells screen readers how to sort, filter and resize a column. */
   resizeHintId: string;
   onResizeStart: (event: ReactPointerEvent, column: number) => void;
   onFit: (column: number) => void;
 };
 
+const ariaSort = { asc: "ascending", desc: "descending" } as const;
+
+function SortArrow({ direction }: { direction: SortDirection }) {
+  const Arrow = direction === "asc" ? ArrowUp : ArrowDown;
+  return <Arrow aria-hidden className="ml-1 inline size-3 align-[-2px]" />;
+}
+
 function HeaderRow({
   columns,
+  sort,
   gridId,
   activeColumn,
   selectedFrom,
@@ -212,14 +240,23 @@ function HeaderRow({
             role="columnheader"
             aria-colindex={columnIndex + 1}
             aria-selected={isSelected(columnIndex, selectedFrom, selectedTo)}
+            aria-sort={sort?.column === column.name ? ariaSort[sort.direction] : undefined}
             aria-describedby={resizeHintId}
-            aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
+            aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Enter Alt+ArrowDown"
             data-row={-1}
             data-column={columnIndex}
             data-active={activeColumn === columnIndex || undefined}
             className={`relative truncate border-r px-2 font-medium leading-[23px] outline-ring ${alignment(column.type)} ${activeCell}`}
           >
-            {column.name}
+            {/* For the mouse, as is right-clicking for the menu; the keyboard uses the hint's keys. */}
+            <span
+              data-sort
+              title="Click to sort, right-click for more"
+              className="cursor-pointer hover:underline"
+            >
+              {column.name}
+            </span>
+            {sort?.column === column.name && <SortArrow direction={sort.direction} />}
             {/* For the mouse; the keyboard resizes with Alt+arrows, as the hint says. */}
             <div
               aria-hidden
@@ -327,11 +364,19 @@ function move(
 export const ResultsTable = memo(function ResultsTable() {
   const results = useSyncExternalStore(subscribeToResult, getResult);
   const failed = useSyncExternalStore(subscribeToQueryRun, lastRunFailed);
+  const sort = useSyncExternalStore(subscribeToGridView, gridSort);
+  // The column whose menu (sort, filter, statistics) is open.
+  const [menuColumn, setMenuColumn] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const gridId = useId();
   const [stored, setActive] = useState<Active | null>(null);
-  // The active cell belongs to the result it was chosen in; a new result starts without one.
-  const active = stored && stored.resultId === results?.id ? stored : null;
+  // The active cell belongs to the result it was chosen in; a new result starts without one, unless
+  // it's on the header, which stays put while the header sorts or filters the result.
+  const onHeader =
+    stored?.row === -1 &&
+    stored.anchor.row === -1 &&
+    stored.column < (results?.columns.length ?? 0);
+  const active = stored && (stored.resultId === results?.id || onHeader) ? stored : null;
   const rowCount = results?.rowCount ?? 0;
 
   // Where the grid is scrolled to and how tall it is, read on every scroll and resize. Read before
@@ -471,6 +516,20 @@ export const ResultsTable = memo(function ResultsTable() {
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!results || !active) return;
+    if (
+      ((event.altKey && event.key === "ArrowDown") || (event.shiftKey && event.key === "F10")) &&
+      canRewrite(getGridView())
+    ) {
+      event.preventDefault();
+      setMenuColumn(active.column);
+      return;
+    }
+    const name = results.columns[active.column]?.name;
+    if (event.key === "Enter" && active.row === -1 && name !== undefined) {
+      event.preventDefault();
+      toggleSort(name);
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c") {
       event.preventDefault();
       copy();
@@ -491,69 +550,103 @@ export const ResultsTable = memo(function ResultsTable() {
   };
 
   const onClick = (event: MouseEvent) => {
-    const cell = (event.target as Element).closest<HTMLElement>("[data-column]");
+    const target = event.target as Element;
+    const cell = target.closest<HTMLElement>("[data-column]");
     if (!cell) return;
-    activate(Number(cell.dataset.row), Number(cell.dataset.column), event.shiftKey);
+    const column = Number(cell.dataset.column);
+    activate(Number(cell.dataset.row), column, event.shiftKey);
+    const name = results?.columns[column]?.name;
+    if (name !== undefined && !event.shiftKey && target.closest("[data-sort]")) toggleSort(name);
   };
+
+  /** Opens a column's menu from its header. */
+  const onContextMenu = (event: MouseEvent) => {
+    const header = (event.target as Element).closest<HTMLElement>('[role="columnheader"]');
+    if (!header || !canRewrite(getGridView())) return;
+    event.preventDefault();
+    const column = Number(header.dataset.column);
+    activate(-1, column, false);
+    setMenuColumn(column);
+  };
+
+  const menuFor = menuColumn === null ? undefined : results?.columns[menuColumn];
 
   // The same element with or without a result, so the viewport's size is known by the time the
   // first result arrives, and it shows in one render.
   return (
-    <div
-      ref={gridRef}
-      // The grid scrolls itself and keeps the focus; its cells are reached with the arrow keys.
-      {...(results && {
-        role: "grid",
-        "aria-label": "Results",
-        "aria-rowcount": rowCount + 1,
-        "aria-colcount": results.columns.length,
-        "aria-multiselectable": true,
-        "aria-activedescendant":
-          active && activeInPage ? cellId(gridId, active.row, active.column) : undefined,
-        tabIndex: 0,
-        onFocus,
-        onKeyDown,
-        onClick,
-      })}
-      // A failed query has no results; its error panel, above, gets the room instead.
-      hidden={failed}
-      className="group min-h-0 flex-1 overflow-auto border-t font-mono text-xs tabular-nums outline-none"
-    >
-      {results && (
-        <div className="w-max min-w-full" style={{ "--columns": template } as CSSProperties}>
-          <span id={`${gridId}-resize`} hidden>
-            Alt+Left and Alt+Right resize the column
-          </span>
-          <HeaderRow
-            columns={results.columns}
-            gridId={gridId}
-            activeColumn={active?.row === -1 ? active.column : undefined}
-            {...selectedIn(-1)}
-            resizeHintId={`${gridId}-resize`}
-            onResizeStart={onResizeStart}
-            onFit={onFit}
-          />
-          <div role="rowgroup" className="relative" style={{ height: bodyHeight }}>
-            {rows.map((row) => (
-              <Row
-                key={row}
-                index={row}
-                top={Math.round(scrolled + row * ROW_HEIGHT - offset)}
-                columns={results.columns}
-                displays={displays}
-                gridId={gridId}
-                activeColumn={active?.row === row ? active.column : undefined}
-                {...selectedIn(row)}
-              />
-            ))}
-          </div>
-          {rowCount === 0 && (
-            <div className="sticky left-0 w-fit px-2 py-2 font-sans text-muted-foreground">
-              No rows match this query.
+    <>
+      <div
+        ref={gridRef}
+        // The grid scrolls itself and keeps the focus; its cells are reached with the arrow keys.
+        {...(results && {
+          role: "grid",
+          "aria-label": "Results",
+          "aria-rowcount": rowCount + 1,
+          "aria-colcount": results.columns.length,
+          "aria-multiselectable": true,
+          "aria-activedescendant":
+            active && activeInPage ? cellId(gridId, active.row, active.column) : undefined,
+          tabIndex: 0,
+          onFocus,
+          onKeyDown,
+          onClick,
+          onContextMenu,
+        })}
+        // A failed query has no results; its error panel, above, gets the room instead.
+        hidden={failed}
+        className="group min-h-0 flex-1 overflow-auto border-t font-mono text-xs tabular-nums outline-none"
+      >
+        {results && (
+          <div className="w-max min-w-full" style={{ "--columns": template } as CSSProperties}>
+            <span id={`${gridId}-resize`} hidden>
+              Enter sorts by the column, Alt+Down opens its menu to filter it or see its statistics,
+              and Alt+Left and Alt+Right resize it
+            </span>
+            <HeaderRow
+              columns={results.columns}
+              sort={sort}
+              gridId={gridId}
+              activeColumn={active?.row === -1 ? active.column : undefined}
+              {...selectedIn(-1)}
+              resizeHintId={`${gridId}-resize`}
+              onResizeStart={onResizeStart}
+              onFit={onFit}
+            />
+            <div role="rowgroup" className="relative" style={{ height: bodyHeight }}>
+              {rows.map((row) => (
+                <Row
+                  key={row}
+                  index={row}
+                  top={Math.round(scrolled + row * ROW_HEIGHT - offset)}
+                  columns={results.columns}
+                  displays={displays}
+                  gridId={gridId}
+                  activeColumn={active?.row === row ? active.column : undefined}
+                  {...selectedIn(row)}
+                />
+              ))}
             </div>
-          )}
-        </div>
-      )}
-    </div>
+            {rowCount === 0 && (
+              <div className="sticky left-0 w-fit px-2 py-2 font-sans text-muted-foreground">
+                No rows match this query.
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {/* Outside the grid: its menu and dialogs put elements of their own beside it. */}
+      <ColumnTools
+        menu={
+          menuFor && menuColumn !== null
+            ? {
+                column: menuFor,
+                anchor: () => document.getElementById(cellId(gridId, -1, menuColumn)),
+              }
+            : null
+        }
+        onMenuClose={() => setMenuColumn(null)}
+        returnFocus={gridRef}
+      />
+    </>
   );
 });

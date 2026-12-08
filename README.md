@@ -25,6 +25,7 @@ It's built for the exports operations teams live with, such as machine logs, ERP
 - **Browse and profile tables**: see every column and its type, and profile a table without writing SQL.
 - **Write SQL** with autocomplete for DuckDB's keywords and functions and your own tables and columns. Ctrl+Enter runs the query, or just the selected part, and Escape cancels it.
 - **Scroll through millions of rows** in a results grid that stays responsive.
+- **Sort, filter and search results** from the grid, and see each column's statistics, over the whole result.
 - **Chart a result** as a bar, line, scatter, histogram or Pareto chart. Every chart has a text description and can be viewed as a table.
 - **Export** results as CSV, Parquet, Excel (.xlsx), JSON or NDJSON, and charts as PNG.
 - **Find past work** in the query history, and keep the queries you come back to as saved queries.

@@ -107,7 +107,7 @@ export function chartLabel(spec: ChartSpec): string {
 
 /** `sql` without its final semicolon and any comments after it, so it can be a subquery. */
 export function withoutFinalSemicolon(sql: string): string {
-  return sql.trim().replace(/;(\s|--[^\n]*)*$/, "");
+  return sql.trim().replace(/;(\s|--[^\n]*|\/\*[\s\S]*?\*\/)*$/, "");
 }
 
 function fromSource(source: string): string {

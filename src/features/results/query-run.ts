@@ -3,6 +3,7 @@
 // Components read it with useSyncExternalStore.
 import { streamQuery } from "@/engine/engine";
 import { measureSince, measures } from "@/lib/user-timing";
+import { type GridView, setGridView, sqlForRun, viewSql } from "./grid-view";
 import { appendRows, clearResult, finishResult, startResult } from "./result-store";
 
 export type QueryRun =
@@ -46,13 +47,15 @@ export function subscribeToQueryRun(listener: () => void): () => void {
 }
 
 /**
- * Runs `sql` and records the outcome. Its result replaces the one on screen, which stays there
+ * Runs `query` and records the outcome. Its result replaces the one on screen, which stays there
  * until the new result's first rows arrive; the rest follow as the engine produces them. A
  * failure, even after some rows have arrived, clears it. Does nothing for empty SQL. A query
- * still running is cancelled, and none of its rows are shown (P-06).
+ * still running is cancelled, and none of its rows are shown (P-06). The query the grid has
+ * sorted, filtered or searched runs with them (grid-view.ts).
  */
-export async function runQuery(sql: string, editorOffset = 0): Promise<void> {
-  if (!sql.trim()) return;
+export async function runQuery(query: string, editorOffset = 0): Promise<void> {
+  if (!query.trim()) return;
+  const sql = sqlForRun(query);
   controller?.abort();
   const own = new AbortController();
   controller = own;
@@ -88,6 +91,12 @@ export async function runQuery(sql: string, editorOffset = 0): Promise<void> {
       editorOffset,
     });
   }
+}
+
+/** Sorts, filters and searches the last query as `view` says, by running it that way. */
+export function runGridView(view: GridView): void {
+  setGridView(view);
+  void runQuery(viewSql(view));
 }
 
 /** Cancels the running query, if any. It shows no result, not even the rows that had arrived. */
