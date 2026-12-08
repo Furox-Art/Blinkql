@@ -206,6 +206,23 @@ describe("CatalogPanel", () => {
     expect(insert).not.toHaveBeenCalled();
   });
 
+  it("opens Group and summarise for a table with its button or S", async () => {
+    const onSummarise = vi.fn();
+    await importFiles([new File(["x"], "orders.csv"), new File(["x"], "machines.csv")]);
+    render(<CatalogPanel onSummarise={onSummarise} />);
+    const tree = screen.getByRole("tree", { name: "Tables" });
+    const [orders, machines] = within(tree).getAllByRole("treeitem");
+    expect(orders).toHaveAttribute("aria-keyshortcuts", "C P R S Delete");
+
+    await userEvent.click(within(tree).getByRole("button", { name: "Summarise orders" }));
+    expect(onSummarise).toHaveBeenLastCalledWith("orders");
+
+    act(() => machines?.focus());
+    await userEvent.keyboard("s");
+    expect(onSummarise).toHaveBeenLastCalledWith("machines");
+    expect(insert).not.toHaveBeenCalled();
+  });
+
   it("shows a table's rows with its button or R, without inserting its name", async () => {
     const tree = await renderWithTables();
     const [orders] = within(tree).getAllByRole("treeitem");

@@ -1,5 +1,6 @@
 import { tableFromArrays } from "apache-arrow";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getGridView, setGridView, viewSql } from "./grid-view";
 import {
   cancelQuery,
   getQueryRun,
@@ -55,6 +56,20 @@ describe("query run", () => {
     expect(getResult()).toBe(shown);
     await next;
     expect(getResult()).not.toBe(shown);
+  });
+
+  it("runs a query again with the grid's sort, until another query runs", async () => {
+    await runQuery("SELECT * FROM range(40)");
+    const sorted = { ...getGridView(), sort: { column: "n", direction: "desc" } } as const;
+    setGridView(sorted);
+
+    await runQuery("SELECT * FROM range(40)");
+    expect(engine.streamQuery).toHaveBeenLastCalledWith(viewSql(sorted), expect.any(AbortSignal));
+    expect(getQueryRun()).toMatchObject({ sql: viewSql(sorted) });
+
+    await runQuery("SELECT 1");
+    expect(engine.streamQuery).toHaveBeenLastCalledWith("SELECT 1", expect.any(AbortSignal));
+    expect(getGridView().sort).toBeNull();
   });
 
   it("records a failure with the engine's message, and clears the result", async () => {

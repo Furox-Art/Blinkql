@@ -35,10 +35,13 @@ import { runShortcut } from "@/features/editor/shortcut";
 import { HistoryPanel } from "@/features/history/HistoryPanel";
 import { startHistory } from "@/features/history/history";
 import { ExportButtons, type ExportHandle, exportFormats } from "@/features/results/ExportButtons";
+import { GridBar } from "@/features/results/GridBar";
 import { cancelQuery, getQueryRun, subscribeToQueryRun } from "@/features/results/query-run";
 import { ResultsTable } from "@/features/results/ResultsTable";
 import { samples } from "@/features/samples/samples";
 import { ShareDialog, type ShareHandle } from "@/features/share/ShareDialog";
+import { CombineDialog, type CombineHandle } from "@/features/summarise/CombineDialog";
+import { SummariseDialog, type SummariseHandle } from "@/features/summarise/SummariseDialog";
 import { TemplatesDialog, type TemplatesHandle } from "@/features/templates/TemplatesDialog";
 import { Tour, TourInvite } from "@/features/tour/Tour";
 import { startTour } from "@/features/tour/tour-step";
@@ -94,6 +97,8 @@ type Handles = {
   templates: RefObject<TemplatesHandle | null>;
   exportButtons: RefObject<ExportHandle | null>;
   share: RefObject<ShareHandle | null>;
+  summarise: RefObject<SummariseHandle | null>;
+  combine: RefObject<CombineHandle | null>;
 };
 
 /**
@@ -102,7 +107,7 @@ type Handles = {
  * the palette, not the whole workbench.
  */
 function Commands({
-  handles: { queryPanel, catalogPanel, templates, exportButtons, share },
+  handles: { queryPanel, catalogPanel, templates, exportButtons, share, summarise, combine },
   onShowChart,
 }: {
   handles: Handles;
@@ -141,6 +146,8 @@ function Commands({
       run: () => share.current?.open(),
     },
     { id: "templates", label: "Browse templates", run: () => templates.current?.open() },
+    { id: "summarise", label: "Group and summarise", run: () => summarise.current?.open() },
+    { id: "combine", label: "Combine tables", run: () => combine.current?.open() },
     { id: "import", label: "Import files", run: () => catalogPanel.current?.importFiles() },
     { id: "paste", label: "Paste table", run: () => void pasteTable() },
     ...samples.map(({ name, title }) => ({
@@ -190,6 +197,8 @@ export function App() {
     templates: useRef(null),
     exportButtons: useRef(null),
     share: useRef(null),
+    summarise: useRef(null),
+    combine: useRef(null),
   };
 
   // A query started from the sheet, such as Show rows or a history entry, closes it, so the
@@ -220,7 +229,10 @@ export function App() {
 
   const sidebar = (
     <>
-      <CatalogPanel ref={handles.catalogPanel} />
+      <CatalogPanel
+        ref={handles.catalogPanel}
+        onSummarise={(table) => handles.summarise.current?.open(table)}
+      />
       <HistoryPanel />
     </>
   );
@@ -258,6 +270,8 @@ export function App() {
         <img src={wordmarkDark} alt="Blinkql" className="hidden h-5 w-auto dark:block" />
         <div className="ml-auto flex gap-2">
           <Commands handles={handles} onShowChart={setShowChart} />
+          <SummariseDialog ref={handles.summarise} />
+          <CombineDialog ref={handles.combine} />
           <TemplatesDialog ref={handles.templates} />
         </div>
       </header>
@@ -315,6 +329,7 @@ export function App() {
           </div>
           {/* The table stays mounted under the chart, so it keeps its scroll and selection. */}
           <div hidden={showChart} className="relative flex min-h-0 flex-1 flex-col">
+            <GridBar />
             {/* Reports each render of the results to the benchmark in profiling builds. */}
             <Profiler id="results" onRender={recordCommit}>
               <ResultsTable />

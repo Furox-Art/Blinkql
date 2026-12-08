@@ -6,6 +6,7 @@ import {
   FileUp,
   Link,
   ScanSearch,
+  Sigma,
   Table2,
   Trash2,
 } from "lucide-react";
@@ -166,12 +167,14 @@ function TableItem({
   expanded,
   converting,
   onToggle,
+  onSummarise,
   itemProps,
 }: {
   table: ListedTable;
   expanded: boolean;
   converting: boolean;
   onToggle: () => void;
+  onSummarise?: (table: string) => void;
   itemProps: ItemProps;
 }) {
   const labelId = useId();
@@ -187,7 +190,7 @@ function TableItem({
       aria-expanded={expanded}
       aria-labelledby={labelId}
       aria-describedby={sheetHint ? sheetHintId : undefined}
-      aria-keyshortcuts={convertible ? "C P R Delete" : "P R Delete"}
+      aria-keyshortcuts={`${convertible ? "C " : ""}P R ${onSummarise ? "S " : ""}Delete`}
       className={itemClass}
       tabIndex={tabIndex}
       {...handlers}
@@ -223,9 +226,9 @@ function TableItem({
           )}
         </div>
         {/* Out of the Tab order, like the chevron: from the keyboard, C converts a CSV table to
-            Parquet, R shows the rows, P profiles the table and Delete forgets it, or drops a table
-            made in SQL. Rows and profiles show in the results grid, like any query, so they need
-            no SQL; the rows can then be charted. */}
+            Parquet, R shows the rows, P profiles the table, S summarises it and Delete forgets it,
+            or drops a table made in SQL. Rows and profiles show in the results grid, like any
+            query, so they need no SQL; the rows can then be charted. */}
         {imported && convertible && (
           <Button
             variant="ghost"
@@ -268,6 +271,21 @@ function TableItem({
         >
           <ScanSearch aria-hidden />
         </Button>
+        {onSummarise && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            tabIndex={-1}
+            aria-label={`Summarise ${table.name}`}
+            title="Group and summarise (S): totals per group, without writing SQL"
+            onClick={(event) => {
+              event.stopPropagation();
+              onSummarise(table.name);
+            }}
+          >
+            <Sigma aria-hidden />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -546,7 +564,14 @@ export type CatalogHandle = {
  * with buttons that open the file picker, ask for a file's URL and load sample data. Clicking a
  * name, or pressing Enter on it, inserts it into the editor.
  */
-export function CatalogPanel({ ref }: { ref?: Ref<CatalogHandle> }) {
+export function CatalogPanel({
+  ref,
+  onSummarise,
+}: {
+  ref?: Ref<CatalogHandle>;
+  /** Opens "Group and summarise" for a table, from its button or the S key. */
+  onSummarise?: (table: string) => void;
+}) {
   const catalog = useSyncExternalStore(subscribeToCatalog, getCatalog);
   const input = useRef<HTMLInputElement>(null);
   const sampleButton = useRef<{ load(name: string): void }>(null);
@@ -620,6 +645,11 @@ export function CatalogPanel({ ref }: { ref?: Ref<CatalogHandle> }) {
       case "R":
         if (node.column) return;
         showRows(node.table);
+        break;
+      case "s":
+      case "S":
+        if (node.column || !onSummarise) return;
+        onSummarise(node.table.name);
         break;
       case "Delete":
         if (node.column) return;
@@ -711,6 +741,7 @@ export function CatalogPanel({ ref }: { ref?: Ref<CatalogHandle> }) {
               expanded={expanded.has(table.name)}
               converting={catalog.converting.includes(table.name)}
               onToggle={() => toggle(table.name)}
+              onSummarise={onSummarise}
               itemProps={itemProps}
             />
           ))}

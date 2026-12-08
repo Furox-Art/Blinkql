@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { Float64, Int32, Int64, Table, Utf8, vectorFromArray } from "apache-arrow";
 import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setGridView } from "./grid-view";
 import { resetQueryRun, runQuery } from "./query-run";
 import {
   MAX_SCROLL_HEIGHT,
@@ -410,6 +411,93 @@ describe("ResultsTable", () => {
     });
   });
 
+  describe("sorting and the column menu", () => {
+    const header = (name: string) => screen.getByRole("columnheader", { name });
+    const lastSql = () => engine.streamQuery.mock.lastCall?.[0];
+
+    beforeEach(() => {
+      engine.streamQuery.mockImplementation(async () => streamOf(machines));
+    });
+    afterEach(() => setGridView({ sql: "", sort: null, filters: [], search: "" }));
+
+    it("sorts the whole result by a column when its name is clicked, then reverses, then stops", async () => {
+      render(<ResultsTable />);
+      await run(machines);
+      expect(header("machine")).not.toHaveAttribute("aria-sort");
+
+      await act(async () => fireEvent.click(within(header("machine")).getByText("machine")));
+      expect(lastSql()).toMatch(/ORDER BY "machine" ASC$/);
+      expect(header("machine")).toHaveAttribute("aria-sort", "ascending");
+
+      await act(async () => fireEvent.click(within(header("machine")).getByText("machine")));
+      expect(lastSql()).toMatch(/ORDER BY "machine" DESC$/);
+      expect(header("machine")).toHaveAttribute("aria-sort", "descending");
+
+      await act(async () => fireEvent.click(within(header("machine")).getByText("machine")));
+      expect(lastSql()).toBe("SELECT * FROM machines");
+      expect(header("machine")).not.toHaveAttribute("aria-sort");
+    });
+
+    it("sorts with Enter on a header and opens the column's menu with Alt+Down", async () => {
+      render(<ResultsTable />);
+      await run(machines);
+      fireEvent.click(header("id"));
+
+      await act(async () => fireEvent.keyDown(grid(), { key: "Enter" }));
+      expect(header("id")).toHaveAttribute("aria-sort", "ascending");
+
+      fireEvent.keyDown(grid(), { key: "ArrowDown", altKey: true });
+      const menu = await screen.findByRole("menu", { name: "id column" });
+      expect(
+        within(menu)
+          .getAllByRole("menuitem")
+          .map((item) => item.textContent),
+      ).toEqual([
+        "Sort ascending",
+        "Sort descending",
+        "Clear sort",
+        "Filter…",
+        "Column statistics",
+      ]);
+      // The active cell stays on the header.
+      expect(activeCell()).toMatchObject({ row: 1, column: 1 });
+    });
+
+    it("opens a column's menu when its header is right-clicked", async () => {
+      render(<ResultsTable />);
+      await run(machines);
+      fireEvent.contextMenu(header("machine"));
+      expect(await screen.findByRole("menu", { name: "machine column" })).toBeInTheDocument();
+      expect(activeCell()).toMatchObject({ row: 1, column: 2 });
+    });
+
+    it("filters a column from its menu", async () => {
+      render(<ResultsTable />);
+      await run(machines);
+      fireEvent.click(header("machine"));
+      fireEvent.keyDown(grid(), { key: "F10", shiftKey: true });
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Filter…" }));
+      const dialog = await screen.findByRole("dialog", { name: "Filter machine" });
+      fireEvent.change(within(dialog).getByRole("textbox", { name: "Value" }), {
+        target: { value: "pre" },
+      });
+      await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Apply" })));
+      expect(lastSql()).toContain(`contains(lower(CAST("machine" AS VARCHAR)), lower('pre'))`);
+    });
+
+    it("doesn't sort or filter a result it would have to run a write again for", async () => {
+      render(<ResultsTable />);
+      const script = "INSERT INTO machines VALUES (3, 'drill'); SELECT * FROM machines";
+      await act(() => runQuery(script));
+      fireEvent.click(within(header("machine")).getByText("machine"));
+      await act(async () => fireEvent.keyDown(grid(), { key: "Enter" }));
+      fireEvent.keyDown(grid(), { key: "ArrowDown", altKey: true });
+      fireEvent.contextMenu(header("machine"));
+      expect(engine.streamQuery).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
+  });
+
   describe("resizing columns", () => {
     /** The grid's column widths, which every row takes from its container. */
     const widths = () =>
@@ -427,8 +515,11 @@ describe("ResultsTable", () => {
       const id = "calc(2ch + 17px)";
       expect(widths()).toBe(`${id} calc(7ch + 17px)`);
       const header = screen.getByRole("columnheader", { name: "machine" });
-      expect(header).toHaveAttribute("aria-keyshortcuts", "Alt+ArrowLeft Alt+ArrowRight");
-      expect(header).toHaveAccessibleDescription("Alt+Left and Alt+Right resize the column");
+      expect(header).toHaveAttribute(
+        "aria-keyshortcuts",
+        "Alt+ArrowLeft Alt+ArrowRight Enter Alt+ArrowDown",
+      );
+      expect(header).toHaveAccessibleDescription(/Alt\+Left and Alt\+Right resize it$/);
 
       fireEvent.click(screen.getByRole("columnheader", { name: "machine" }));
       // Every header is 800 px wide in jsdom.

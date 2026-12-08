@@ -52,6 +52,7 @@ export const shortcutGroups: { title: string; shortcuts: [action: string, keys: 
       ["Insert the name into the editor", "Enter"],
       ["Show a table's rows", "R"],
       ["Profile a table", "P"],
+      ["Group and summarise a table", "S"],
       ["Convert a CSV table to Parquet", "C"],
       ["Forget a table", "Delete"],
     ],
@@ -66,6 +67,8 @@ export const shortcutGroups: { title: string; shortcuts: [action: string, keys: 
       ["Select cells", keys("Shift", "arrows")],
       ["Copy the selected cells", keys("Mod", "C")],
       ["Narrow or widen the column", `${keys("Alt", "←")} / ${keys("Alt", "→")}`],
+      ["Sort by the column, on its header", "Enter"],
+      ["Open the column's menu", keys("Alt", "↓")],
     ],
   },
 ];
