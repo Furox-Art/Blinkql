@@ -82,6 +82,12 @@ describe("viewSql", () => {
     );
   });
 
+  it("compares a fractional end with whole numbers without rounding it", async () => {
+    const range = { column: "n", kind: "range", from: "", to: "", temporal: false } as const;
+    expect(await filtered({ ...range, from: "1.5", to: "2.9" })).toEqual([2]);
+    expect(await filtered({ ...range, from: "2.1" })).toEqual([3, 4]);
+  });
+
   it("searches every column", async () => {
     expect(await ns(view({ search: "LATHE" }))).toEqual([2]);
     expect(await ns(view({ search: "2026-01-03" }))).toEqual([3]);
@@ -106,6 +112,11 @@ describe("viewSql", () => {
     await expect(
       connection.runAndReadAll(viewSql(view({ sort: { column: 'n" --', direction: "asc" } }))),
     ).rejects.toThrow(/n" --/);
+  });
+
+  it("wraps a query whose final semicolon is followed by a block comment", async () => {
+    const sql = "SELECT 2 AS n UNION ALL SELECT 1; /* the last line\n is a comment */";
+    expect(await ns(view({ sql, sort: { column: "n", direction: "asc" } }))).toEqual([1, 2]);
   });
 });
 

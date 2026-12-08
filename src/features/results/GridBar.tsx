@@ -4,7 +4,14 @@ import { Search, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { focusEditor, replaceEditorContents } from "@/features/editor/insert";
-import { filterLabel, getGridView, isFiltered, subscribeToGridView, viewSql } from "./grid-view";
+import {
+  canRewrite,
+  filterLabel,
+  getGridView,
+  isFiltered,
+  subscribeToGridView,
+  viewSql,
+} from "./grid-view";
 import { runGridView } from "./query-run";
 import { getResult, subscribeToResult } from "./result-store";
 
@@ -19,7 +26,8 @@ export function GridBar() {
   const [search, setSearch] = useState(view.search);
 
   // Cleared or replaced from elsewhere, such as Clear all or a new query.
-  useEffect(() => setSearch(view.search), [view.search]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new query also drops a search still waiting to run.
+  useEffect(() => setSearch(view.search), [view.search, view.sql]);
 
   useEffect(() => {
     if (search === getGridView().search) return;
@@ -27,7 +35,7 @@ export function GridBar() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  if (!shown && !isFiltered(view)) return null;
+  if (!canRewrite(view) || (!shown && !isFiltered(view))) return null;
 
   const chips = [
     ...(view.sort

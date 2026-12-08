@@ -484,6 +484,18 @@ describe("ResultsTable", () => {
       await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Apply" })));
       expect(lastSql()).toContain(`contains(lower(CAST("machine" AS VARCHAR)), lower('pre'))`);
     });
+
+    it("doesn't sort or filter a result it would have to run a write again for", async () => {
+      render(<ResultsTable />);
+      const script = "INSERT INTO machines VALUES (3, 'drill'); SELECT * FROM machines";
+      await act(() => runQuery(script));
+      fireEvent.click(within(header("machine")).getByText("machine"));
+      await act(async () => fireEvent.keyDown(grid(), { key: "Enter" }));
+      fireEvent.keyDown(grid(), { key: "ArrowDown", altKey: true });
+      fireEvent.contextMenu(header("machine"));
+      expect(engine.streamQuery).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
   });
 
   describe("resizing columns", () => {

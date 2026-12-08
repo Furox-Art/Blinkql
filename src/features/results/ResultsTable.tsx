@@ -20,6 +20,7 @@ import { afterNextPaint, measureSince, measures } from "@/lib/user-timing";
 import { ColumnTools } from "./ColumnTools";
 import { displayFor, isNumeric } from "./cells";
 import {
+  canRewrite,
   getGridView,
   nextSort,
   type Sort,
@@ -66,7 +67,7 @@ const gridSort = () => getGridView().sort;
 /** Sorts by `column` as clicking its header does: ascending, descending, then not at all. */
 function toggleSort(column: string): void {
   const view = getGridView();
-  runGridView({ ...view, sort: nextSort(view.sort, column) });
+  if (canRewrite(view)) runGridView({ ...view, sort: nextSort(view.sort, column) });
 }
 
 function alignment(type: DataType): string {
@@ -515,7 +516,10 @@ export const ResultsTable = memo(function ResultsTable() {
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!results || !active) return;
-    if ((event.altKey && event.key === "ArrowDown") || (event.shiftKey && event.key === "F10")) {
+    if (
+      ((event.altKey && event.key === "ArrowDown") || (event.shiftKey && event.key === "F10")) &&
+      canRewrite(getGridView())
+    ) {
       event.preventDefault();
       setMenuColumn(active.column);
       return;
@@ -558,7 +562,7 @@ export const ResultsTable = memo(function ResultsTable() {
   /** Opens a column's menu from its header. */
   const onContextMenu = (event: MouseEvent) => {
     const header = (event.target as Element).closest<HTMLElement>('[role="columnheader"]');
-    if (!header) return;
+    if (!header || !canRewrite(getGridView())) return;
     event.preventDefault();
     const column = Number(header.dataset.column);
     activate(-1, column, false);

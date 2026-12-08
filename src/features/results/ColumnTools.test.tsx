@@ -72,4 +72,19 @@ describe("ColumnTools", () => {
       { column: "weight", kind: "range", from: "2.5", to: "", temporal: false },
     ]);
   });
+
+  it("applies a range with neither end as no filter at all", async () => {
+    const range = { column: "weight", kind: "range", from: "1", to: "", temporal: false } as const;
+    setGridView({ sql: SQL, sort: null, filters: [range], search: "" });
+    engine.streamQuery.mockImplementation(async () =>
+      streamOf(tableFromArrays({ weight: Float64Array.from([1]) })),
+    );
+    await pick("weight", new Float64(), "Filter…");
+    const dialog = await screen.findByRole("dialog", { name: "Filter weight" });
+    fireEvent.change(within(dialog).getByRole("spinbutton", { name: "From" }), {
+      target: { value: "" },
+    });
+    await act(async () => fireEvent.click(within(dialog).getByRole("button", { name: "Apply" })));
+    expect(getGridView().filters).toEqual([]);
+  });
 });

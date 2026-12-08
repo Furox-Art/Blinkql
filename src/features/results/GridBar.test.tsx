@@ -65,6 +65,22 @@ describe("GridBar", () => {
     expect(screen.getByRole("listitem")).toHaveTextContent("Search “pre”");
   });
 
+  it("drops a search still being typed when another query runs", async () => {
+    vi.useFakeTimers();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search the results" }), {
+      target: { value: "pre" },
+    });
+    await act(() => runQuery("SELECT 2"));
+    await act(async () => vi.advanceTimersByTime(SEARCH_DELAY_MS));
+    expect(lastSql()).toBe("SELECT 2");
+    expect(screen.getByRole("searchbox", { name: "Search the results" })).toHaveValue("");
+  });
+
+  it("offers no search for a result it would have to run a write again for", async () => {
+    await act(() => runQuery("INSERT INTO machines VALUES (3); SELECT * FROM machines"));
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
   it("puts the query as the grid runs it in the editor", async () => {
     await act(async () =>
       runGridView({ ...getGridView(), sort: { column: "id", direction: "asc" } }),

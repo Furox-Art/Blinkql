@@ -122,7 +122,8 @@ function FilterForm({ column, onDone }: { column: Column; onDone: () => void }) 
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (ranged) {
+    if (ranged && mode === "range" && !from && !to) removeFilter(column.name);
+    else if (ranged) {
       applyFilter(
         mode === "blank"
           ? { column: column.name, kind: "blank" }

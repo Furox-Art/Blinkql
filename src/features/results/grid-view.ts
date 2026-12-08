@@ -1,6 +1,7 @@
 // What the results grid does to the last query: sorts it, filters it and searches it. Each runs as
 // SQL around the query, so it covers the whole result, not only the rows on screen, and the result
 // streams back like any other. Components read it with useSyncExternalStore.
+import { isSingleRead } from "@/engine/read-only";
 import { quoteIdentifier, quoteString } from "@/features/catalog/formats";
 import { withoutFinalSemicolon } from "@/features/charts/chart-sql";
 
@@ -44,6 +45,15 @@ export function setGridView(next: GridView): void {
   for (const listener of listeners) listener();
 }
 
+/**
+ * Whether the grid may sort, filter and search the view's query. Each change runs it again, so it
+ * must be a single statement that only reads: a script or a write would fail when wrapped, and
+ * undoing the change would run its writes a second time.
+ */
+export function canRewrite({ sql }: GridView): boolean {
+  return isSingleRead(sql);
+}
+
 /** Whether the view changes its query at all. */
 export function isFiltered({ sort, filters, search }: GridView): boolean {
   return sort !== null || filters.length > 0 || search !== "";
@@ -83,13 +93,16 @@ function condition(filter: Filter): string {
     case "blank":
       return `(${column} IS NULL OR ${asText(filter.column)} = '')`;
     case "range": {
+      // A number as a DOUBLE: as a bare string DuckDB would round it to the column's type.
+      const end = (value: string) =>
+        filter.temporal ? quoteString(value) : `CAST(${quoteString(value)} AS DOUBLE)`;
       const ends = [];
-      if (filter.from) ends.push(`${column} >= ${quoteString(filter.from)}`);
+      if (filter.from) ends.push(`${column} >= ${end(filter.from)}`);
       if (filter.to) {
         ends.push(
           filter.temporal
             ? `${column} < CAST(${quoteString(filter.to)} AS DATE) + 1`
-            : `${column} <= ${quoteString(filter.to)}`,
+            : `${column} <= ${end(filter.to)}`,
         );
       }
       return ends.length > 0 ? ends.join(" AND ") : "true";
