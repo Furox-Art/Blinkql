@@ -2,7 +2,8 @@
 
 import { keywords } from "@/features/editor/duckdb-words";
 
-export type FileFormat = "csv" | "parquet" | "json" | "jsonl" | "xlsx";
+/** "tsv" is a pasted table: tab-separated with a header row, so nothing is left to the sniffer. */
+export type FileFormat = "csv" | "tsv" | "parquet" | "json" | "jsonl" | "xlsx";
 
 const formatsByExtension: Readonly<Record<string, FileFormat>> = {
   csv: "csv",
@@ -70,7 +71,7 @@ export function sqlName(name: string): string {
   return /^[a-z_][a-z0-9_]*$/.test(name) && !keywordSet.has(name) ? name : quoteIdentifier(name);
 }
 
-/** Quotes text for use as a SQL string literal. */
+/** Quotes `value` as a SQL string literal. */
 export function quoteString(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
@@ -85,6 +86,8 @@ export function readerFor(format: FileFormat, path: string): string {
   switch (format) {
     case "csv":
       return `read_csv(${file})`;
+    case "tsv":
+      return `read_csv(${file}, delim = '\\t', header = true)`;
     case "parquet":
       return `read_parquet(${file})`;
     case "json":
