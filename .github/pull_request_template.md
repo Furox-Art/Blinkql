@@ -4,6 +4,14 @@
 
 Closes #
 
+## AI assistance
+
+<!-- AI tools are welcome; see "Using AI tools" in CONTRIBUTING.md. Tick the first or second box, and always the third. -->
+
+- [ ] None
+- [ ] Used: <!-- which tool, and for what, e.g. "drafted the tests", "explained the Arrow API" -->
+- [ ] I've read every line of this change, understand it, and ran the tests myself
+
 ## Type of change
 
 - [ ] Feature

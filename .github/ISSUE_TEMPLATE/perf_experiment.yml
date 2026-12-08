@@ -45,3 +45,11 @@ body:
     attributes:
       label: Expected trade-offs
       description: "What might get worse: memory, complexity, bundle size?"
+  - type: textarea
+    id: ai-assistance
+    attributes:
+      label: AI assistance
+      description: AI tools are welcome. If you used one to write or investigate this, say which and for what, and confirm you've checked every detail yourself. Otherwise write "None".
+      placeholder: None
+    validations:
+      required: true
