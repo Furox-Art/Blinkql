@@ -32,21 +32,21 @@ export const docsPages: readonly DocsPage[] = [
     slug: "open-files",
     title: "Open files",
     description:
-      "Open CSV, TSV, Excel, Parquet and JSON files from your computer or a web address, and keep them between visits.",
+      "Open CSV, TSV, Excel, Parquet and JSON files and DuckDB and SQLite databases from your computer or a web address, and keep them between visits.",
   },
   {
     section: "Guides",
     slug: "write-queries",
     title: "Write queries",
     description:
-      "Write SQL with autocomplete, run all or part of a query, cancel it, fix errors and find past queries.",
+      "Write SQL with autocomplete in several query tabs, fill in parameters, format and run it, fix errors and find past queries.",
   },
   {
     section: "Guides",
     slug: "explore-results",
     title: "Explore results",
     description:
-      "Scroll through results, profile a table's columns and chart what a query returns.",
+      "Sort, filter and search a result, summarise or combine tables without writing SQL, and chart what a query returns.",
   },
   {
     section: "Guides",
@@ -60,7 +60,7 @@ export const docsPages: readonly DocsPage[] = [
     slug: "share-and-export",
     title: "Share and export",
     description:
-      "Export results and charts, save an analysis as an HTML report, and share a query as a link.",
+      "Export results to CSV, Parquet, Excel or JSON, save an analysis as an HTML report, and share a query as a link.",
   },
   {
     section: "Reference",

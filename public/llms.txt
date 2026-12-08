@@ -1,6 +1,6 @@
 # Blinkql
 
-> Blinkql is an open-source SQL workbench that runs entirely in the browser, for files too big for a spreadsheet and too sensitive to upload: CSV, Parquet and JSON exports of 1–2 million rows, and Excel workbooks. Queries run locally, and files never leave the user's computer. Version 1.0 is out; it was built in the open across eight milestones.
+> Blinkql is an open-source SQL workbench that runs entirely in the browser, for files too big for a spreadsheet and too sensitive to upload: CSV, Parquet and JSON exports of 1–2 million rows, Excel workbooks, and DuckDB and SQLite databases. Queries run locally, and files never leave the user's computer. Version 1.5 is out; version 2.0, for keeping an analysis and re-running it on next month's file, is planned.
 
 The workbench is at https://blinkql.karthik.nz/app/. Licensed under MIT. Built by Karthik Parameshwara (https://karthik.nz/).
 
@@ -9,11 +9,11 @@ The workbench is at https://blinkql.karthik.nz/app/. Licensed under MIT. Built b
 How to use the workbench, at https://blinkql.karthik.nz/docs/.
 
 - [Get started](https://blinkql.karthik.nz/docs/get-started/): Open the workbench, load sample data or your own file, and run your first query.
-- [Open files](https://blinkql.karthik.nz/docs/open-files/): Open CSV, TSV, Excel, Parquet and JSON files from your computer or a web address, and keep them between visits.
-- [Write queries](https://blinkql.karthik.nz/docs/write-queries/): Write SQL with autocomplete, run all or part of a query, cancel it, fix errors and find past queries.
-- [Explore results](https://blinkql.karthik.nz/docs/explore-results/): Scroll through results, profile a table's columns and chart what a query returns.
+- [Open files](https://blinkql.karthik.nz/docs/open-files/): Open CSV, TSV, Excel, Parquet and JSON files and DuckDB and SQLite databases from your computer or a web address, and keep them between visits.
+- [Write queries](https://blinkql.karthik.nz/docs/write-queries/): Write SQL with autocomplete in several query tabs, fill in parameters, format and run it, fix errors and find past queries.
+- [Explore results](https://blinkql.karthik.nz/docs/explore-results/): Sort, filter and search a result, summarise or combine tables without writing SQL, and chart what a query returns.
 - [Analysis templates](https://blinkql.karthik.nz/docs/templates/): Run ready-made analyses such as two-file reconciliation, on-time delivery and OEE on sample data or your own files.
-- [Share and export](https://blinkql.karthik.nz/docs/share-and-export/): Export results and charts, save an analysis as an HTML report, and share a query as a link.
+- [Share and export](https://blinkql.karthik.nz/docs/share-and-export/): Export results to CSV, Parquet, Excel or JSON, save an analysis as an HTML report, and share a query as a link.
 - [Keyboard shortcuts](https://blinkql.karthik.nz/docs/keyboard-shortcuts/): Every keyboard shortcut in the workbench, grouped by where it works.
 - [Privacy and storage](https://blinkql.karthik.nz/docs/privacy-and-storage/): What stays on your computer, what the browser keeps between visits, and how to remove it.
 - [Browser support and limits](https://blinkql.karthik.nz/docs/browser-support/): Which browsers Blinkql supports, how large a file it handles, and what to do when something doesn't work.
@@ -21,7 +21,7 @@ How to use the workbench, at https://blinkql.karthik.nz/docs/.
 ## Project
 
 - [README](https://github.com/Karthik-beta/Blinkql/blob/main/README.md): what Blinkql does and how to start
-- [Roadmap and milestones](https://github.com/Karthik-beta/Blinkql/wiki/Roadmap-and-Milestones): the eight milestones from M0 to version 1.0
+- [Roadmap and milestones](https://github.com/Karthik-beta/Blinkql/wiki/Roadmap-and-Milestones): the milestones from M0 to version 1.5, and the plan for 2.0
 - [Use cases](https://github.com/Karthik-beta/Blinkql/wiki/Use-Cases): who it's for, with examples from operations, logistics and finance teams
 - [Privacy and security](https://github.com/Karthik-beta/Blinkql/wiki/Privacy-and-Security): why no data leaves the browser
 - [Architecture](https://github.com/Karthik-beta/Blinkql/wiki/Architecture): how the browser-based engine fits together

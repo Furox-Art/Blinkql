@@ -71,8 +71,8 @@
             <p class="lede">
               Blinkql is a SQL workbench for anyone with files too big for a spreadsheet or too
               sensitive to upload: order exports, ledgers, logs, survey results and machine data,
-              a million rows or more. Open a CSV, Excel, Parquet or JSON file and query it in your
-              browser. Nothing is uploaded.
+              a million rows or more. Open a CSV, Excel, Parquet or JSON file, or a DuckDB or SQLite
+              database, and query it in your browser. Nothing is uploaded.
             </p>
             <div class="hero-actions">
               <a class="button button-primary" href="/app/">Open the workbench</a>
@@ -140,8 +140,9 @@
           <li class="step">
             <h3 class="step-title">Open a file</h3>
             <p>
-              Drag a CSV, TSV, Excel, Parquet or JSON file onto the workbench, or add one from a web
-              address. Each file becomes a table named after it, and the files from your computer are
+              Drag a CSV, TSV, Excel, Parquet or JSON file, or a DuckDB or SQLite database, onto the
+              workbench, or add one from a web address. Each file becomes a table named after it, as does
+              each table in a database, and the files from your computer are
               kept in your browser for your next visit.
             </p>
             <figure class="artifact catalog">
@@ -169,6 +170,7 @@
             <p>
               Write SQL with autocomplete for your tables and columns, and press
               <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac) to run it.
+              Keep several queries open in tabs, and write <code>$region</code> to get a box to fill in.
               When a query goes wrong, the workbench says what happened, where, and how to fix it.
             </p>
             <figure class="artifact error-panel">
@@ -193,8 +195,9 @@
           <li class="step">
             <h3 class="step-title">See the answer</h3>
             <p>
-              Scroll through every row a query returns, even millions. Profile a table's columns
-              without writing SQL, and chart a result as a bar, line, scatter, histogram or Pareto
+              Scroll through every row a query returns, even millions, and sort, filter and search all
+              of them. Total a table by the columns you choose or combine two tables without writing
+              SQL, and chart a result as a bar, line, scatter, histogram or Pareto
               chart.
             </p>
             <div class="artifact chart-shot">
@@ -222,8 +225,8 @@
           <li class="step">
             <h3 class="step-title">Share what you found</h3>
             <p>
-              Export the results as CSV or Parquet, a chart as PNG, or the whole analysis as one HTML
-              report. Or copy a link that holds the query and the chart's settings, but none of your
+              Export the results as CSV, Parquet, Excel or JSON, a chart as PNG, or the whole analysis
+              as one HTML report. Or copy a link that holds the query and the chart's settings, but none of your
               data.
             </p>
             <div class="artifact share">
@@ -361,7 +364,7 @@
           <tbody>
             <tr>
               <th scope="row">File formats</th>
-              <td>CSV, TSV, Excel (.xlsx), Parquet, JSON and JSON Lines</td>
+              <td>CSV, TSV, Excel (.xlsx), Parquet, JSON and JSON Lines, and DuckDB and SQLite databases</td>
             </tr>
             <tr>
               <th scope="row">Where files come from</th>
@@ -381,8 +384,8 @@
             <tr>
               <th scope="row">Browsers</th>
               <td>
-                The latest two versions of Chrome, Edge, Firefox and Safari on desktop. Phones and
-                tablets open it, but its layout is made for a desktop screen.
+                The latest two versions of Chrome, Edge, Firefox and Safari on desktop, and on phones
+                and tablets.
               </td>
             </tr>
             <tr>
@@ -431,8 +434,8 @@
       <section class="section container" aria-labelledby="open-title">
         <h2 id="open-title" class="title">Built in the open</h2>
         <p class="reading">
-          Blinkql is open source under the MIT licence. It was built in public across eight
-          milestones, from the first query to version 1.0, and the
+          Blinkql is open source under the MIT licence. It's built in public in milestones, from
+          the first query to version 1.5, and the
           <a href="https://github.com/Karthik-beta/Blinkql/wiki/Roadmap-and-Milestones">roadmap</a>
           shows what each one delivered. You don't need to write code to help, because the people with the
           files know best what the workbench should do.
