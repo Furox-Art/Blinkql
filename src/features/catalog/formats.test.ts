@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   acceptedExtensions,
   detectFormat,
+  isSqlite,
   quoteIdentifier,
   readerFor,
   sqlName,
   tableNameFor,
+  unsupportedFormatMessage,
 } from "./formats";
 
 describe("detectFormat", () => {
@@ -17,6 +19,8 @@ describe("detectFormat", () => {
     ["alarms.jsonl", "jsonl"],
     ["alarms.ndjson", "jsonl"],
     ["Plant.XLSX", "xlsx"],
+    ["shop.db", "duckdb"],
+    ["Warehouse.DuckDB", "duckdb"],
   ])("reads %s as %s", (fileName, format) => {
     expect(detectFormat(fileName)).toBe(format);
   });
@@ -29,7 +33,19 @@ describe("detectFormat", () => {
   );
 
   it("lists every accepted extension for the file picker", () => {
-    expect(acceptedExtensions).toBe(".csv,.tsv,.parquet,.json,.jsonl,.ndjson,.xlsx");
+    expect(acceptedExtensions).toBe(".csv,.tsv,.parquet,.json,.jsonl,.ndjson,.xlsx,.duckdb,.db");
+  });
+});
+
+describe("isSqlite", () => {
+  it("tells a SQLite database by its first bytes", () => {
+    const encode = (text: string) => new TextEncoder().encode(text);
+    expect(isSqlite(encode("SQLite format 3\0"))).toBe(true);
+    expect(isSqlite(encode("\0\0\0\0\0\0\0\0DUCK"))).toBe(false);
+  });
+
+  it("says why a .sqlite file can't be imported", () => {
+    expect(unsupportedFormatMessage("shop.sqlite3")).toMatch(/^SQLite databases can't be opened/);
   });
 });
 

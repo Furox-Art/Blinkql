@@ -60,6 +60,7 @@ const formatLabels: Readonly<Record<FileFormat, string>> = {
   json: "JSON",
   jsonl: "JSON lines",
   xlsx: "Excel",
+  duckdb: "DuckDB",
 };
 
 const count = new Intl.NumberFormat();
@@ -683,8 +684,8 @@ export function CatalogPanel({ ref }: { ref?: Ref<CatalogHandle> }) {
 
       {tables.length === 0 && catalog.importing.length === 0 && (
         <p className="text-muted-foreground text-xs">
-          No tables yet. Drop a CSV, Excel, Parquet or JSON file anywhere, pick one with the import
-          button above, or load sample data to try things out.
+          No tables yet. Drop a CSV, Excel, Parquet, JSON or database file anywhere, pick one with
+          the import button above, or load sample data to try things out.
         </p>
       )}
       {tables.length > 0 && (

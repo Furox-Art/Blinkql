@@ -18,6 +18,7 @@ import type { StoredDataset } from "./stored-datasets";
 // The engine is replaced by a fake that "describes" every view as having three columns,
 // "converts" every file to four bytes of Parquet and lists `engine.tables`' columns as its own.
 const engine = vi.hoisted(() => ({
+  databaseTables: [] as { schema_name: string; table_name: string }[],
   tables: [] as {
     table_catalog: string;
     table_schema: string;
@@ -34,6 +35,7 @@ const engine = vi.hoisted(() => ({
       };
     }
     if (sql.includes("information_schema")) return { toArray: () => engine.tables };
+    if (sql.includes("duckdb_tables()")) return { toArray: () => engine.databaseTables };
     return {};
   }),
   registerFile: vi.fn(async (_name: string, _file: File) => {}),
@@ -96,6 +98,7 @@ const storage = vi.hoisted(() => {
 vi.mock("./stored-datasets", () => storage);
 
 const csv = (name: string) => new File(["a,b,c\n1,2,3\n"], name);
+const duckdbFile = (name: string) => new File(["DuckDB database"], name);
 /** A table or view as the engine lists it: one row per column. */
 const madeInSql = (
   name: string,
@@ -121,9 +124,124 @@ describe("catalog", () => {
   afterEach(() => {
     resetCatalog();
     engine.tables = [];
+    engine.databaseTables = [];
     storage.files.clear();
     storage.datasets.clear();
     vi.clearAllMocks();
+  });
+
+  it("imports each table of a DuckDB database as a view, attaching the file read-only", async () => {
+    await importFiles([csv("orders.csv")]);
+    engine.databaseTables = [
+      { schema_name: "main", table_name: "Customers" },
+      { schema_name: "main", table_name: "orders" },
+    ];
+    const file = duckdbFile("Shop.duckdb");
+
+    await importFiles([file]);
+
+    expect(engine.registerFile).toHaveBeenLastCalledWith("shop.duckdb", file);
+    expect(engine.query).toHaveBeenCalledWith(`ATTACH 'shop.duckdb' AS "shop" (READ_ONLY)`);
+    expect(engine.query).toHaveBeenCalledWith(
+      `CREATE VIEW "customers" AS SELECT * FROM "shop"."main"."Customers"`,
+    );
+    expect(engine.query).toHaveBeenCalledWith(
+      `CREATE VIEW "orders_2" AS SELECT * FROM "shop"."main"."orders"`,
+    );
+    expect(
+      getCatalog().tables.map(({ name, format, database }) => [name, format, database]),
+    ).toEqual([
+      ["orders", "csv", undefined],
+      ["customers", "duckdb", "shop"],
+      ["orders_2", "duckdb", "shop"],
+    ]);
+    // Kept once, under the file's name, which no table can have.
+    await vi.waitFor(() => expect([...storage.datasets.keys()]).toEqual(["orders", "shop.duckdb"]));
+  });
+
+  it("reads a .db file as a DuckDB database, and says a SQLite one can't be opened", async () => {
+    engine.databaseTables = [{ schema_name: "main", table_name: "plants" }];
+
+    await importFiles([duckdbFile("factory.db")]);
+    expect(engine.query).toHaveBeenCalledWith(`ATTACH 'factory.duckdb' AS "factory" (READ_ONLY)`);
+    expect(getCatalog().tables.map(({ name, format }) => [name, format])).toEqual([
+      ["plants", "duckdb"],
+    ]);
+
+    engine.registerFile.mockClear();
+    await importFiles([new File(["SQLite format 3\0"], "old.db")]);
+    expect(getCatalog().failures).toEqual([
+      {
+        fileName: "old.db",
+        message: expect.stringMatching(/^SQLite databases can't be opened yet/),
+      },
+    ]);
+    expect(engine.registerFile).not.toHaveBeenCalled();
+  });
+
+  it("says a database it can't attach may be encrypted, and leaves nothing behind", async () => {
+    engine.query.mockRejectedValueOnce(new Error("IO Error: Failed to read database header"));
+
+    await importFiles([duckdbFile("secret.duckdb")]);
+
+    expect(getCatalog().failures).toEqual([
+      {
+        fileName: "secret.duckdb",
+        message: expect.stringMatching(/^The database can't be read\. It may be encrypted/),
+      },
+    ]);
+    expect(engine.unregisterFile).toHaveBeenCalledWith("secret.duckdb");
+    expect(getCatalog().tables).toEqual([]);
+  });
+
+  it("reports a database with no tables", async () => {
+    await importFiles([duckdbFile("empty.duckdb")]);
+
+    expect(getCatalog().failures).toEqual([
+      { fileName: "empty.duckdb", message: "The database has no tables." },
+    ]);
+    expect(engine.query).toHaveBeenCalledWith(`DETACH DATABASE IF EXISTS "empty"`);
+  });
+
+  it("keeps a database attached and kept until its last table is forgotten", async () => {
+    engine.databaseTables = [
+      { schema_name: "main", table_name: "a" },
+      { schema_name: "main", table_name: "b" },
+    ];
+    await importFiles([duckdbFile("shop.duckdb")]);
+    await vi.waitFor(() => expect(storage.datasets.has("shop.duckdb")).toBe(true));
+
+    await forgetTable("a");
+    expect(engine.query).not.toHaveBeenCalledWith(`DETACH DATABASE IF EXISTS "shop"`);
+    expect(storage.datasets.has("shop.duckdb")).toBe(true);
+
+    await forgetTable("b");
+    expect(engine.query).toHaveBeenCalledWith(`DETACH DATABASE IF EXISTS "shop"`);
+    expect(engine.unregisterFile).toHaveBeenCalledWith("shop.duckdb");
+    expect(storage.datasets.has("shop.duckdb")).toBe(false);
+  });
+
+  it("brings a kept database's tables back, and imports it once into a restarted engine", async () => {
+    engine.databaseTables = [
+      { schema_name: "main", table_name: "a" },
+      { schema_name: "main", table_name: "b" },
+    ];
+    await importFiles([duckdbFile("shop.duckdb")]);
+    await vi.waitFor(() => expect(storage.datasets.has("shop.duckdb")).toBe(true));
+    resetCatalog();
+
+    await restoreDatasets();
+    expect(getCatalog().tables.map(({ name, database }) => [name, database])).toEqual([
+      ["a", "shop"],
+      ["b", "shop"],
+    ]);
+
+    engine.query.mockClear();
+    await reimportTables();
+    expect(engine.query.mock.calls.filter(([sql]) => sql.startsWith("ATTACH"))).toEqual([
+      [`ATTACH 'shop.duckdb' AS "shop" (READ_ONLY)`],
+    ]);
+    expect(getCatalog().tables.map(({ name }) => name)).toEqual(["a", "b"]);
   });
 
   it("registers each file and creates a view named after it", async () => {
@@ -175,7 +293,7 @@ describe("catalog", () => {
     expect(getCatalog().failures).toEqual([
       {
         fileName: "notes.txt",
-        message: "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON or JSON Lines file",
+        message: "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines or DuckDB file",
       },
     ]);
   });
@@ -354,7 +472,7 @@ describe("catalog", () => {
     expect(getCatalog().failures).toEqual([
       {
         fileName: "https://example.com/report.pdf",
-        message: "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON or JSON Lines file",
+        message: "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines or DuckDB file",
       },
     ]);
   });

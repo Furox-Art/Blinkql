@@ -1,6 +1,7 @@
 // The catalog: tables imported from local files or read from the web, and tables and views made in
 // SQL. Each file is registered with the engine, by handle or by URL, and gets a view named after
-// it, so SQL reads the file directly (see the Architecture page). A copy of each local file is kept
+// it, so SQL reads the file directly (see the Architecture page). A database file is attached
+// read-only instead, and each of its tables gets a view. A copy of each local file is kept
 // in the browser (stored-datasets.ts), so its table comes back after a reload. Tables made in SQL
 // live only in the engine's memory; the catalog asks the engine for them after each query that may
 // have made or dropped one.
@@ -12,8 +13,11 @@ import { measureSince, measures } from "@/lib/user-timing";
 import {
   detectFormat,
   type FileFormat,
+  isSqlite,
   quoteIdentifier,
+  quoteString,
   readerFor,
+  SQLITE_MESSAGE,
   tableNameFor,
   unsupportedFormatMessage,
 } from "./formats";
@@ -30,6 +34,8 @@ export type ImportedTable = {
   columns: readonly TableColumn[];
   /** The file itself, or its URL, kept so it can be imported again into a restarted engine. */
   source: File | URL;
+  /** For a table of a database file, the name the database is attached under. */
+  database?: string;
 };
 
 /** A table or view made in SQL, such as with CREATE TABLE … AS SELECT. */
@@ -87,6 +93,9 @@ let catalog = empty;
 let restoring: Promise<void> | null = null;
 /** Table names in use or claimed by an import in progress, so concurrent imports can't clash. */
 const takenNames = new Set<string>();
+/** Names database files are attached under; DuckDB's own databases have the first three. */
+const RESERVED_DATABASES = ["memory", "system", "temp"];
+const databases = new Set<string>();
 const listeners = new Set<() => void>();
 
 function update(change: (current: Catalog) => Catalog): void {
@@ -114,10 +123,17 @@ function displayName(source: File | URL): string {
   return source instanceof URL ? source.href : source.name;
 }
 
-async function importFile({ source, ...previous }: Source): Promise<ImportedTable> {
+/** Table names that are taken, by imports or by tables made in SQL. */
+function taken(): Set<string> {
+  // DuckDB ignores the case of A to Z in names, so a table made in SQL as Orders takes "orders".
+  return new Set([...takenNames, ...catalog.created.map((table) => nameKey(table.name))]);
+}
+
+async function importFile({ source, ...previous }: Source): Promise<ImportedTable[]> {
   const fileName = source instanceof URL ? remoteFileName(source) : source.name;
   const format = previous.format ?? detectFormat(fileName);
   if (!format) throw new Error(unsupportedFormatMessage(fileName));
+  if (format === "duckdb") return importDatabase(source, previous.name ?? fileName);
   if (source instanceof URL) {
     const warning = await probeRemoteFile(source);
     if (warning) {
@@ -126,9 +142,7 @@ async function importFile({ source, ...previous }: Source): Promise<ImportedTabl
     }
   }
 
-  // DuckDB ignores the case of A to Z in names, so a table made in SQL as Orders takes "orders".
-  const taken = new Set([...takenNames, ...catalog.created.map((table) => nameKey(table.name))]);
-  const name = tableNameFor(previous.name ?? fileName, taken);
+  const name = tableNameFor(previous.name ?? fileName, taken());
   takenNames.add(name);
   const path = filePath({ name, format });
   const started = performance.now();
@@ -139,7 +153,7 @@ async function importFile({ source, ...previous }: Source): Promise<ImportedTabl
     await query(`CREATE VIEW ${quoteIdentifier(name)} AS SELECT * FROM ${readerFor(format, path)}`);
     const columns = await describeTable(name);
     measureSince(measures.import, started);
-    return { name, fileName: displayName(source), format, columns, source };
+    return [{ name, fileName: displayName(source), format, columns, source }];
   } catch (error) {
     await query(`DROP VIEW IF EXISTS ${quoteIdentifier(name)}`).catch(() => {});
     await unregisterFile(path).catch(() => {});
@@ -157,6 +171,70 @@ const UNREADABLE_WORKBOOK = /Failed to open zip/;
 const UNREADABLE_WORKBOOK_MESSAGE =
   "The workbook can't be read. It may be password-protected or an older .xls file: " +
   "remove the password or save it as .xlsx in Excel, then import it again.";
+
+// A database's tables and views, user-made ones only.
+const DATABASE_TABLES_SQL = (database: string) =>
+  `SELECT schema_name, table_name FROM duckdb_tables() WHERE database_name = ${quoteString(database)} ` +
+  `UNION ALL SELECT schema_name, view_name FROM duckdb_views() WHERE database_name = ${quoteString(database)} AND NOT internal ` +
+  "ORDER BY schema_name, table_name";
+
+const UNREADABLE_DATABASE_MESSAGE =
+  "The database can't be read. It may be encrypted, damaged or made by a newer version of " +
+  "DuckDB. Remove the encryption or export it again, then import it again.";
+
+/**
+ * Attaches the DuckDB database file `source` read-only, under a name made from `fileName`, and
+ * gives each of its tables a view named after it.
+ */
+async function importDatabase(source: File | URL, fileName: string): Promise<ImportedTable[]> {
+  // A .db file may be a SQLite database instead.
+  if (source instanceof File && isSqlite(new Uint8Array(await source.slice(0, 16).arrayBuffer()))) {
+    throw new Error(SQLITE_MESSAGE);
+  }
+  const format = "duckdb";
+  const database = tableNameFor(fileName, new Set([...RESERVED_DATABASES, ...databases]));
+  databases.add(database);
+  const path = filePath({ name: database, format });
+  const views: string[] = [];
+  const started = performance.now();
+  try {
+    if (source instanceof URL) await registerUrl(path, source.href);
+    else await registerFile(path, source);
+    try {
+      await query(`ATTACH ${quoteString(path)} AS ${quoteIdentifier(database)} (READ_ONLY)`);
+    } catch {
+      throw new Error(UNREADABLE_DATABASE_MESSAGE);
+    }
+    const tables: ImportedTable[] = [];
+    for (const row of (await query(DATABASE_TABLES_SQL(database))).toArray()) {
+      const name = tableNameFor(String(row.table_name), taken());
+      takenNames.add(name);
+      views.push(name);
+      const from = [database, String(row.schema_name), String(row.table_name)];
+      await query(
+        `CREATE VIEW ${quoteIdentifier(name)} AS SELECT * FROM ${from.map(quoteIdentifier).join(".")}`,
+      );
+      const columns = await describeTable(name);
+      tables.push({ name, fileName: displayName(source), format, columns, source, database });
+    }
+    if (tables.length === 0) throw new Error("The database has no tables.");
+    measureSince(measures.import, started);
+    return tables;
+  } catch (error) {
+    for (const name of views) {
+      await query(`DROP VIEW IF EXISTS ${quoteIdentifier(name)}`).catch(() => {});
+      takenNames.delete(name);
+    }
+    await detach(database, path);
+    throw error;
+  }
+}
+
+async function detach(database: string, path: string): Promise<void> {
+  await query(`DETACH DATABASE IF EXISTS ${quoteIdentifier(database)}`).catch(() => {});
+  await unregisterFile(path).catch(() => {});
+  databases.delete(database);
+}
 
 /**
  * The name `table`'s file is registered under, which SQL can read it by too, e.g. "plants.xlsx".
@@ -185,9 +263,13 @@ export function rowsSql(table: string): string {
 /** Copies being saved, by table name, so forgetting a table can wait for its copy first. */
 const saving = new Map<string, Promise<void>>();
 
-/** Keeps a copy of `table`'s file in the browser, in the background. Remote files aren't kept. */
-function keep({ name, fileName, format, source }: ImportedTable): void {
+/**
+ * Keeps a copy of `table`'s file in the browser, in the background. Remote files aren't kept. A
+ * database's copy is kept under its file's name, e.g. "shop.duckdb", which no table can have.
+ */
+function keep({ fileName, format, source, ...table }: ImportedTable): void {
   if (source instanceof URL) return;
+  const name = table.database ? filePath({ name: table.database, format }) : table.name;
   const meta = { name, fileName, format, size: source.size, savedAt: Date.now() };
   const saved = saveDataset(meta, source)
     .catch(() => update((current) => ({ ...current, storageUnavailable: true })))
@@ -225,19 +307,20 @@ async function importSources(sources: readonly Source[], keepCopies: boolean): P
     const { source } = toImport;
     const fileName = displayName(source);
     try {
-      const table = await importFile(toImport);
+      const imported = await importFile(toImport);
       const warning =
         source instanceof URL
           ? null
           : memoryWarning(source.size, { deviceMemoryGiB: deviceMemoryGiB() });
       update((current) => ({
         ...current,
-        tables: [...current.tables, table],
+        tables: [...current.tables, ...imported],
         warnings: warning
           ? [...current.warnings, { fileName, message: warning }]
           : current.warnings,
       }));
-      if (keepCopies) keep(table);
+      // A database's tables share its file, so it's kept once.
+      if (keepCopies && imported[0]) keep(imported[0]);
     } catch (error) {
       update((current) => ({
         ...current,
@@ -262,8 +345,16 @@ export function importUrl(url: URL): Promise<void> {
  * imported in the same order, so each table gets its old name back.
  */
 export async function reimportTables(): Promise<void> {
-  const sources = catalog.tables.map(({ source, name, format }) => ({ source, name, format }));
+  const sources: Source[] = [];
+  for (const { source, name, format, database } of catalog.tables) {
+    // A database's tables come back together, when it's imported again.
+    if (!database) sources.push({ source, name, format });
+    else if (!sources.some((other) => other.source === source)) {
+      sources.push({ source, name: filePath({ name: database, format }), format });
+    }
+  }
   takenNames.clear();
+  databases.clear();
   // A restarted engine has lost the tables made in SQL.
   refreshes++;
   update((current) => ({ ...current, tables: [], created: [], failures: [], warnings: [] }));
@@ -310,7 +401,7 @@ export async function convertTable(name: string): Promise<void> {
   update((current) => ({ ...current, converting: [...current.converting, name], failures: [] }));
   const csvPath = `${name}.csv`;
   const path = `${name}.parquet`;
-  const pointViewAt = (format: FileFormat, at: string) =>
+  const pointViewAt = (format: "csv" | "parquet", at: string) =>
     query(
       `CREATE OR REPLACE VIEW ${quoteIdentifier(name)} AS SELECT * FROM ${readerFor(format, at)}`,
     );
@@ -364,10 +455,16 @@ export async function forgetTable(name: string): Promise<void> {
   if (!table) return;
   update((current) => ({ ...current, tables: current.tables.filter((other) => other !== table) }));
   await query(`DROP VIEW IF EXISTS ${quoteIdentifier(name)}`).catch(() => {});
-  await unregisterFile(filePath(table)).catch(() => {});
-  await saving.get(name);
-  await removeDataset(name).catch(() => {});
   takenNames.delete(name);
+  const { database } = table;
+  // A database stays attached, and kept, until the last of its tables is forgotten.
+  if (database && catalog.tables.some((other) => other.database === database)) return;
+  const path = database ? filePath({ name: database, format: table.format }) : filePath(table);
+  if (database) await detach(database, path);
+  else await unregisterFile(path).catch(() => {});
+  const kept = database ? path : name;
+  await saving.get(kept);
+  await removeDataset(kept).catch(() => {});
 }
 
 // The main schema's tables and views, and the temporary ones CREATE TEMP TABLE makes, with their
@@ -469,6 +566,7 @@ export async function dropTable(name: string): Promise<void> {
 /** Empties the catalog. For tests; it doesn't drop anything from the engine. */
 export function resetCatalog(): void {
   takenNames.clear();
+  databases.clear();
   restoring = null;
   refreshes++;
   update(() => empty);

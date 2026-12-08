@@ -2,7 +2,8 @@
 
 import { keywords } from "@/features/editor/duckdb-words";
 
-export type FileFormat = "csv" | "parquet" | "json" | "jsonl" | "xlsx";
+/** "duckdb" is a database file, which holds any number of tables. */
+export type FileFormat = "csv" | "parquet" | "json" | "jsonl" | "xlsx" | "duckdb";
 
 const formatsByExtension: Readonly<Record<string, FileFormat>> = {
   csv: "csv",
@@ -12,6 +13,8 @@ const formatsByExtension: Readonly<Record<string, FileFormat>> = {
   jsonl: "jsonl",
   ndjson: "jsonl",
   xlsx: "xlsx",
+  duckdb: "duckdb",
+  db: "duckdb",
 };
 
 /** The `accept` value for file pickers. */
@@ -31,12 +34,24 @@ export function detectFormat(fileName: string): FileFormat | null {
   return formatsByExtension[extension] ?? null;
 }
 
+/** Whether a file starting with `header`, its first 16 bytes, is a SQLite database. */
+export function isSqlite(header: Uint8Array): boolean {
+  return new TextDecoder().decode(header).startsWith("SQLite format 3\0");
+}
+
+// DuckDB-wasm's SQLite extension can't open files the page hands the engine, so SQLite databases
+// can't be read.
+export const SQLITE_MESSAGE =
+  "SQLite databases can't be opened yet. Export their tables as CSV, or copy them into a DuckDB " +
+  "database, and import that instead.";
+
 /** Why a file whose format detectFormat() doesn't know can't be imported. */
 export function unsupportedFormatMessage(fileName: string): string {
   const [, extension] = splitExtension(fileName);
+  if (extension === "sqlite" || extension === "sqlite3") return SQLITE_MESSAGE;
   return extension === "xls"
     ? "Excel 97–2003 workbooks (.xls) can't be read. Save it as .xlsx in Excel first."
-    : "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON or JSON Lines file";
+    : "Not a CSV, TSV, Excel (.xlsx), Parquet, JSON, JSON Lines or DuckDB file";
 }
 
 /**
@@ -70,7 +85,8 @@ export function sqlName(name: string): string {
   return /^[a-z_][a-z0-9_]*$/.test(name) && !keywordSet.has(name) ? name : quoteIdentifier(name);
 }
 
-function quoteString(value: string): string {
+/** Quotes `value` as a SQL string literal. */
+export function quoteString(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
 
@@ -79,7 +95,7 @@ function quoteString(value: string): string {
  * delimiter, header and column types, and whether a .json file is an array or one object per line.
  * A workbook is read from its first sheet, the header row detected the same way.
  */
-export function readerFor(format: FileFormat, path: string): string {
+export function readerFor(format: Exclude<FileFormat, "duckdb">, path: string): string {
   const file = quoteString(path);
   switch (format) {
     case "csv":
