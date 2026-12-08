@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.5.2](https://github.com/Karthik-beta/Blinkql/compare/blinkql-v1.5.1...blinkql-v1.5.2) (2026-12-08)
+
+
+### Documentation
+
+* **contributing:** allow AI tools when disclosed and reviewed by a person ([#230](https://github.com/Karthik-beta/Blinkql/issues/230)) ([e39ed4b](https://github.com/Karthik-beta/Blinkql/commit/e39ed4b0525ac00f7ec95cb33699f390573ec09d))
+* **site:** describe 1.5 on the landing page, docs and llms.txt ([#228](https://github.com/Karthik-beta/Blinkql/issues/228)) ([25a181a](https://github.com/Karthik-beta/Blinkql/commit/25a181a6db35c7e1cc17b56824a54f9b3cf6212e))
+
 ## [1.5.1](https://github.com/Karthik-beta/Blinkql/compare/blinkql-v1.5.0...blinkql-v1.5.1) (2026-12-08)
 
 
