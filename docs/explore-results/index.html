@@ -21,9 +21,23 @@
 <tr><td>Select a block of cells</td><td><kbd>Shift</kbd> with the arrow keys, or <kbd>Shift</kbd>+click</td></tr>
 <tr><td>Copy the selected cells</td><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td></tr>
 <tr><td>Narrow or widen the active cell's column</td><td><kbd>Alt</kbd>+<kbd>←</kbd> or <kbd>Alt</kbd>+<kbd>→</kbd></td></tr>
+<tr><td>Sort by a column, from its header</td><td><kbd>Enter</kbd></td></tr>
+<tr><td>Open the active cell's column menu</td><td><kbd>Alt</kbd>+<kbd>↓</kbd> or <kbd>Shift</kbd>+<kbd>F10</kbd></td></tr>
 </tbody>
 </table>
 <p>On a Mac, use <kbd>⌘</kbd> where the table says <kbd>Ctrl</kbd>. Copied cells are tab-separated text, so they paste into a spreadsheet as rows and columns. If the selection includes the header row, the column names are copied too.</p>
+
+<h2>Sort, filter and search</h2>
+<p>You can narrow down and reorder a result without changing your SQL. Each of these works on the whole result, not only the rows in view, because the workbench runs your query again with them added.</p>
+<ul>
+<li><strong>Sort</strong>: click a column's name in its header to sort by it, smallest first. Click again for largest first, and a third time to go back to the query's own order.</li>
+<li><strong>Filter</strong>: right-click a column's header to open its menu, and choose <strong>Filter…</strong>. Text can contain a value, be exactly a value or be blank. Numbers and dates can be between two values, and either end can be left empty. A column has one filter at a time.</li>
+<li><strong>Search</strong>: type in <strong>Search all columns</strong> above the grid to keep the rows where any column contains your text. Case doesn't matter.</li>
+</ul>
+<p>The sort and filters in use show above the grid. Click the cross on one to remove it, or <strong>Clear all</strong> to remove them all. They stay when you run the same query again, and go when you run a different one. <strong>Copy as SQL</strong> puts the query as the grid runs it into the editor, so you can see it, change it or save it.</p>
+
+<h2>See a column's statistics</h2>
+<p>Choose <strong>Column statistics</strong> in a column's menu to see, for the whole result: how many rows and blanks it has, how many distinct values, and, for numbers and dates, the smallest and largest value with a small histogram. Screen readers read the histogram as a table. The 10 most common values are listed with their counts; choose one to filter on it. Columns that aren't text, numbers, dates or true/false values show only the counts of rows and blanks.</p>
 
 <h2>Look at a table without writing SQL</h2>
 <p>Each table under <strong>Tables</strong> has buttons that run a query for you and show its result in the grid. Select a table and press the key, or click the button next to its name.</p>
