@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/Karthik-beta/Blinkql/compare/blinkql-v1.5.0...blinkql-v1.5.1) (2026-12-08)
+
+
+### Features
+
+* **catalog:** open SQLite databases, each table as a table ([#226](https://github.com/Karthik-beta/Blinkql/issues/226)) ([215780a](https://github.com/Karthik-beta/Blinkql/commit/215780a236fdbecf7f9c645706a95d60e0fac2ee))
+
 ## [1.5.0](https://github.com/Karthik-beta/Blinkql/compare/blinkql-v1.0.0...blinkql-v1.5.0) (2026-12-08)
 
 
