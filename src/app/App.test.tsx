@@ -136,6 +136,8 @@ describe("App shell", () => {
       "Export as HTML report",
       "Share query",
       "Browse templates",
+      "Group and summarise",
+      "Combine tables",
       "Import files",
       "Load sample data: Machine telemetry",
       "Load sample data: Breakdown log",

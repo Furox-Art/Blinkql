@@ -29,9 +29,33 @@
 <p>Each table under <strong>Tables</strong> has buttons that run a query for you and show its result in the grid. Select a table and press the key, or click the button next to its name.</p>
 <ul>
 <li><strong>Show rows</strong> (<kbd>R</kbd>) shows every row of the table. You can then chart them.</li>
+<li><strong>Group and summarise</strong> (<kbd>S</kbd>) opens the dialog described below, with the table already chosen.</li>
 <li><strong>Profile</strong> (<kbd>P</kbd>) shows one row per column with its type, minimum and maximum, approximate number of distinct values, average, standard deviation, quartiles, row count and percentage of nulls. The result's columns are <code>column_name</code>, <code>column_type</code>, <code>min</code>, <code>max</code>, <code>approx_unique</code>, <code>avg</code>, <code>std</code>, <code>q25</code>, <code>q50</code>, <code>q75</code>, <code>count</code> and <code>null_percentage</code>.</li>
 </ul>
 <p>For a quicker look, show the table's columns with the arrow next to its name. Each column lists its type, the percentage of nulls and the number of distinct values, for example <strong>0% null · 8 distinct</strong>. A count with <strong>~</strong> in front is an estimate. Blinkql counts exactly when a column has up to about 1,000 distinct values.</p>
+
+<h2>Group and summarise</h2>
+<p>Totals for each group of rows, such as the sum of <code>amount</code> for each region, without writing SQL.</p>
+<ol>
+  <li>In the header, select <strong>Summarise</strong>, or select a table's summarise button in <strong>Tables</strong>. From the command palette, choose <strong>Group and summarise</strong>.</li>
+  <li>Under <strong>Group by</strong>, tick the columns whose values make the groups, such as <code>region</code> and <code>product</code>. Leave them all unticked for one total over the whole table.</li>
+  <li>Under <strong>Totals</strong>, choose what to work out: <strong>Count rows</strong>, <strong>Sum</strong>, <strong>Average</strong>, <strong>Smallest</strong>, <strong>Largest</strong>, <strong>Count different values</strong> or <strong>Median</strong>, and the column for it. Sum, average and median need a number column. Select <strong>Add a total</strong> for more.</li>
+  <li>To leave rows out, select <strong>Add a filter</strong> and choose a column, a condition such as <strong>is more than</strong> or <strong>contains</strong>, and a value. Every filter has to hold for a row to count. <strong>Contains</strong> ignores upper and lower case. Write dates as <code>2026-01-31</code>.</li>
+  <li>Select <strong>Run</strong>.</li>
+</ol>
+<p>The SQL replaces what's in the editor and runs. Each total gets a plain name, such as <code>row_count</code> or <code>sum_amount</code>, and the groups are sorted by the first total, largest first. The query is yours to change and run again.</p>
+
+<h2>Combine two tables</h2>
+<p>Put two tables side by side, matching their rows on columns they share, such as an order number in an orders file and a shipments file.</p>
+<ol>
+  <li>In the header, select <strong>Combine</strong>. From the command palette, choose <strong>Combine tables</strong>.</li>
+  <li>Choose the <strong>First table</strong> and the <strong>Second table</strong>. If they have a column with the same name, it's chosen as the one to match on.</li>
+  <li>Under <strong>Match rows where</strong>, choose the column of each table that should be equal. To match on more than one column, such as order and line number, select <strong>Add a pair</strong>. Columns of different types are compared as text, so <code>1001</code> matches <code>'1001'</code>.</li>
+  <li>Under <strong>Keep</strong>, choose <strong>Rows in both</strong>, <strong>All rows from the first</strong> or <strong>All rows from either</strong>.</li>
+  <li>Check the counts under the choices: how many rows match, how many rows of each table have no match, and how many rows the result will have.</li>
+  <li>Select <strong>Combine</strong>.</li>
+</ol>
+<p>The SQL replaces what's in the editor and runs. The result has every column of the first table, then every column of the second. A column of the second table whose name the first already uses is renamed after its table, such as <code>shipments_qty</code>. Where a row has no match, the other table's columns are empty. A row that matches several rows of the other table appears once for each match.</p>
 
 <h2>Chart a result</h2>
 <p>To chart the last result, click <strong>Chart</strong> above the results. <strong>Table</strong> takes you back to the grid, which keeps its scroll position and selection. A chart is drawn from the whole result, not only the rows in view. To draw it, the workbench runs the query again, so a query whose result changes between runs, such as one that uses <code>random()</code>, can chart different numbers from the ones in the grid. Choose what to draw with the settings above the chart:</p>
