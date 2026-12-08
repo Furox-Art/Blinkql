@@ -73,14 +73,14 @@ export function ExportButtons({ ref }: { ref?: Ref<ExportHandle> }) {
   useImperativeHandle(ref, () => ({ exportAs: (format) => void exportAs(format) }));
 
   return (
-    <div className="ml-auto flex min-w-0 items-center gap-1">
+    <div className="ml-auto flex min-w-0 flex-1 items-center gap-1">
       <span
         aria-live="polite"
         className={`min-w-0 truncate text-xs ${outcome?.failed ? "text-destructive" : "text-muted-foreground"}`}
       >
         {outcome?.message}
       </span>
-      <fieldset aria-label="Export" className="flex items-center gap-1">
+      <fieldset aria-label="Export" className="flex min-w-0 flex-wrap items-center gap-1">
         <Download aria-hidden className="size-3.5 text-muted-foreground" />
         {exportFormats.map(({ format, label }) => (
           <Button
