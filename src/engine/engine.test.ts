@@ -318,6 +318,20 @@ describe("engine", () => {
     expect(duckdb.db.dropFile).toHaveBeenCalledWith(file);
   });
 
+  it("writes Excel with a header row, JSON as an array and NDJSON one object per line", async () => {
+    await exportQuery("SELECT 1 AS a", "xlsx");
+    expect(duckdb.connection.query.mock.calls.at(-2)?.[0]).toBe("LOAD excel");
+    expect(duckdb.connection.query.mock.lastCall?.[0]).toMatch(
+      /\.xlsx' \(FORMAT xlsx, HEADER true\)$/,
+    );
+    await exportQuery("SELECT 1 AS a", "json");
+    expect(duckdb.connection.query.mock.lastCall?.[0]).toMatch(
+      /\.json' \(FORMAT json, ARRAY true\)$/,
+    );
+    await exportQuery("SELECT 1 AS a", "ndjson");
+    expect(duckdb.connection.query.mock.lastCall?.[0]).toMatch(/\.ndjson' \(FORMAT json\)$/);
+  });
+
   it("drops the export file even when the export fails", async () => {
     await query("SELECT 1");
     duckdb.connection.query.mockRejectedValueOnce(new Error("Binder Error: no such table"));

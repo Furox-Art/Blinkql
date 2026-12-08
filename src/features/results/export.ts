@@ -1,19 +1,33 @@
-// Exporting the last query's result as a file to download. The engine writes CSV and Parquet in
+// Exporting the last query's result as a file to download. The engine writes data files in
 // its worker (exportQuery), so a large result doesn't hold up the page while it's formatted. An
 // HTML report shows at most REPORT_ROWS rows, so it's made here from the result on screen.
-import { exportQuery } from "@/engine/engine";
+import { type ExportFormat, exportQuery } from "@/engine/engine";
 import { getShownChartPicture } from "@/features/charts/chart-settings";
 import { withoutFinalSemicolon } from "@/features/charts/chart-sql";
 import { isNumeric } from "./cells";
 import { REPORT_ROWS, reportHtml } from "./report";
 import { getResult, readCell } from "./result-store";
 
-export type ExportFormat = "csv" | "parquet";
+export type { ExportFormat };
 
 const MIME_TYPES: Record<ExportFormat, string> = {
   csv: "text/csv",
   parquet: "application/vnd.apache.parquet",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  json: "application/json",
+  ndjson: "application/x-ndjson",
 };
+
+const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
+
+/** `bytes` from the zip signature on, if it's within the first few bytes. */
+function fromZipStart(bytes: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
+  // DuckDB-wasm can write a stray byte before an .xlsx file's zip (duckdb/duckdb-wasm#2119).
+  for (let start = 0; start < Math.min(64, bytes.length - 3); start++) {
+    if (ZIP_SIGNATURE.every((byte, i) => bytes[start + i] === byte)) return bytes.subarray(start);
+  }
+  return bytes;
+}
 
 /** A file name for an export made at `time`, e.g. "blinkql-result-2026-10-25-090503.csv". */
 export function exportFileName(extension: string, time = new Date(), kind = "result"): string {
@@ -41,7 +55,8 @@ function downloadBlob(blob: Blob, name: string): void {
 
 /** Exports the result of `sql` as a `format` file, downloads it and resolves with its name. */
 export async function exportResult(sql: string, format: ExportFormat): Promise<string> {
-  const bytes = await exportQuery(withoutFinalSemicolon(sql), format);
+  const written = await exportQuery(withoutFinalSemicolon(sql), format);
+  const bytes = format === "xlsx" ? fromZipStart(written) : written;
   const name = exportFileName(format);
   downloadBlob(new Blob([bytes], { type: MIME_TYPES[format] }), name);
   return name;

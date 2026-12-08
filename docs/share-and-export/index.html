@@ -3,7 +3,7 @@
 <table>
   <thead><tr><th scope="col">What you make</th><th scope="col">What it holds</th><th scope="col">Holds data</th></tr></thead>
   <tbody>
-    <tr><td>CSV or Parquet file</td><td>Every row of the result</td><td>Yes</td></tr>
+    <tr><td>CSV, Parquet, Excel or JSON file</td><td>Every row of the result</td><td>Yes</td></tr>
     <tr><td>HTML report</td><td>The query, the chart on screen and up to 1,000 rows</td><td>Yes</td></tr>
     <tr><td>PNG image</td><td>The chart on screen</td><td>What the chart shows</td></tr>
     <tr><td>Copied cells</td><td>The cells you selected</td><td>Yes</td></tr>
@@ -12,14 +12,19 @@
 </table>
 <p>Files you export go to your browser's downloads folder. Nothing is uploaded on the way. <a href="/docs/privacy-and-storage/">Privacy and storage</a> has the details.</p>
 
-<h2>Export results as CSV or Parquet</h2>
+<h2>Export results as a file</h2>
 <p>The export buttons are at the right of the bar between the editor and the results, next to <strong>Share</strong>.</p>
 <ol>
   <li>Run a query, for example <code>SELECT * FROM shipments WHERE delivered_date IS NULL</code> on the sample shipments.</li>
-  <li>Select <strong>CSV</strong> or <strong>Parquet</strong>.</li>
+  <li>Select <strong>CSV</strong>, <strong>Parquet</strong>, <strong>Excel</strong>, <strong>JSON</strong> or <strong>NDJSON</strong>.</li>
 </ol>
 <p>The engine runs the query again and writes the whole result, however many rows it has, not only the rows on screen. While it works, the bar says "Exporting…". When it's done, the browser downloads the file and the bar says which, for example "Downloaded blinkql-result-2026-10-25-090503.csv". The name is the date and time of the export.</p>
-<p>Choose CSV for a spreadsheet. Choose Parquet to open the result again in Blinkql or another data tool. Parquet keeps the column types and is smaller.</p>
+<ul>
+  <li><strong>CSV</strong> opens in any spreadsheet, but every value becomes text, so leading zeros and dates can change on the way.</li>
+  <li><strong>Excel</strong> (<code>.xlsx</code>) keeps numbers, dates and text as they are. A sheet holds at most 1,048,575 rows below its header, so for a bigger result Blinkql offers CSV or Parquet instead.</li>
+  <li><strong>Parquet</strong> keeps the column types and is smaller. Choose it to open the result again in Blinkql or another data tool.</li>
+  <li><strong>JSON</strong> is one list of objects, one per row. <strong>NDJSON</strong> puts each row's object on its own line, which suits big results and tools that read a line at a time. Both open again in Blinkql as the same table.</li>
+</ul>
 
 <h2>Export a chart as PNG</h2>
 <ol>

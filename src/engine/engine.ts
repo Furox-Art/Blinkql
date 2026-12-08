@@ -339,14 +339,26 @@ export async function unregisterFile(name: string): Promise<void> {
 
 let exportCount = 0;
 
+/** The COPY options that write each export format. */
+const copyOptions = {
+  csv: "FORMAT csv",
+  parquet: "FORMAT parquet",
+  xlsx: "FORMAT xlsx, HEADER true",
+  json: "FORMAT json, ARRAY true",
+  ndjson: "FORMAT json",
+} as const;
+
+/** A file format the engine can export a result as. */
+export type ExportFormat = keyof typeof copyOptions;
+
 /**
- * Writes the result of `sql`, a single SELECT without a final semicolon, as a CSV or Parquet file
- * and resolves with the file's bytes. DuckDB writes the file in the engine's worker, so the main
+ * Writes the result of `sql`, a single SELECT without a final semicolon, as a `format` file and
+ * resolves with the file's bytes. DuckDB writes the file in the engine's worker, so the main
  * thread only receives the finished buffer. Rejects with an EngineCrashedError like query().
  */
 export async function exportQuery(
   sql: string,
-  format: "csv" | "parquet",
+  format: ExportFormat,
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (status.state === "crashed") throw status.error;
   const { db, connection, crashed, takeConnection } = await getEngine();
@@ -354,8 +366,12 @@ export async function exportQuery(
   const name = `blinkql-export-${++exportCount}.${format}`;
   const giveBack = await takeConnection();
   try {
+    // Loaded by hand: DuckDB loads extensions on demand for reading files, but not for COPY.
+    if (format === "xlsx") await unlessCrashed(connection.query("LOAD excel"));
     // On lines of its own, so a comment on the query's last line doesn't swallow the parenthesis.
-    await unlessCrashed(connection.query(`COPY (\n${sql}\n) TO '${name}' (FORMAT ${format})`));
+    await unlessCrashed(
+      connection.query(`COPY (\n${sql}\n) TO '${name}' (${copyOptions[format]})`),
+    );
     // A copy posted from the worker, so never backed by a SharedArrayBuffer.
     return (await unlessCrashed(db.copyFileToBuffer(name))) as Uint8Array<ArrayBuffer>;
   } catch (error) {
