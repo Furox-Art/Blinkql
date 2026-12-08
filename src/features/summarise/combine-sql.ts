@@ -2,6 +2,7 @@
 // how many rows match before the join is run.
 import type { ImportedTable } from "@/features/catalog/catalog";
 import { sqlName } from "@/features/catalog/formats";
+import { columnTypeOf } from "@/features/templates/template";
 import { aliasPart } from "./summarise-sql";
 
 export type JoinKind = "inner" | "left" | "full";
@@ -42,7 +43,9 @@ export type MatchCounts = { matched: number; onlyFirst: number; onlySecond: numb
 
 /**
  * Each key pair, checked, as a function giving the column to compare from `which` table, read
- * through `prefix` (a. or b.). Keys of different types compare as text, so 1001 matches '1001'.
+ * through `prefix` (a. or b.). Numbers compare as numbers, so a spreadsheet's 1001.0 matches a
+ * CSV's 1001, and dates as dates; other keys of different types compare as text, so 1001 matches
+ * '1001'.
  */
 function keyColumns(
   { first: firstName, second: secondName, keys }: Combination,
@@ -61,7 +64,11 @@ function keyColumns(
     if (!b) throw new Error(`${second.name} has no column named ${pair.second}.`);
     return (which, prefix = "") => {
       const name = `${prefix}${sqlName(which === "first" ? a.name : b.name)}`;
-      return a.type === b.type ? name : `CAST(${name} AS VARCHAR)`;
+      const kind = columnTypeOf(a.type);
+      const comparable =
+        a.type === b.type ||
+        ((kind === "number" || kind === "temporal") && kind === columnTypeOf(b.type));
+      return comparable ? name : `CAST(${name} AS VARCHAR)`;
     };
   });
 }
@@ -96,17 +103,19 @@ ${joinKeywords[combination.kind]} ${sqlName(second.name)} AS b
 
 /**
  * A query with one row of MatchCounts columns (matched, only_first, only_second): the rows the
- * join pairs up, and the rows of each table that nothing matches. It reads only the key columns.
+ * join pairs up, and the rows of each table that nothing matches. It reads only the key columns,
+ * and joins their counts rather than their rows, so a key shared by many rows of both tables is
+ * counted, not paired up row by row.
  */
 export function combinePreviewSql(combination: Combination, first: Table, second: Table): string {
   const keys = keyColumns(combination, first, second);
   const side = (table: Table, which: "first" | "second") =>
     `(SELECT ${keys.map((key, index) => `${key(which)} AS key_${index + 1}`).join(", ")}, ` +
-    `true AS in_${which} FROM ${sqlName(table.name)})`;
+    `count(*) AS n FROM ${sqlName(table.name)} GROUP BY ALL)`;
   return `SELECT
-  count(*) FILTER (WHERE a.in_first AND b.in_second) AS matched,
-  count(*) FILTER (WHERE b.in_second IS NULL) AS only_first,
-  count(*) FILTER (WHERE a.in_first IS NULL) AS only_second
+  CAST(coalesce(sum(a.n * b.n), 0) AS BIGINT) AS matched,
+  CAST(coalesce(sum(a.n) FILTER (WHERE b.n IS NULL), 0) AS BIGINT) AS only_first,
+  CAST(coalesce(sum(b.n) FILTER (WHERE a.n IS NULL), 0) AS BIGINT) AS only_second
 FROM ${side(first, "first")} AS a
 FULL JOIN ${side(second, "second")} AS b
   ON ${keys.map((_, index) => `a.key_${index + 1} = b.key_${index + 1}`).join("\n  AND ")}

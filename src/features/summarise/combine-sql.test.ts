@@ -127,11 +127,11 @@ describe("combinePreviewSql", () => {
       ),
     ).toBe(
       `SELECT
-  count(*) FILTER (WHERE a.in_first AND b.in_second) AS matched,
-  count(*) FILTER (WHERE b.in_second IS NULL) AS only_first,
-  count(*) FILTER (WHERE a.in_first IS NULL) AS only_second
-FROM (SELECT CAST(order_id AS VARCHAR) AS key_1, true AS in_first FROM orders) AS a
-FULL JOIN (SELECT CAST(order_no AS VARCHAR) AS key_1, true AS in_second FROM shipments) AS b
+  CAST(coalesce(sum(a.n * b.n), 0) AS BIGINT) AS matched,
+  CAST(coalesce(sum(a.n) FILTER (WHERE b.n IS NULL), 0) AS BIGINT) AS only_first,
+  CAST(coalesce(sum(b.n) FILTER (WHERE a.n IS NULL), 0) AS BIGINT) AS only_second
+FROM (SELECT CAST(order_id AS VARCHAR) AS key_1, count(*) AS n FROM orders GROUP BY ALL) AS a
+FULL JOIN (SELECT CAST(order_no AS VARCHAR) AS key_1, count(*) AS n FROM shipments GROUP BY ALL) AS b
   ON a.key_1 = b.key_1
 `,
     );

@@ -86,4 +86,40 @@ describe("generated SQL", () => {
       "target",
     ]);
   });
+
+  it("matches number keys of different types, such as a spreadsheet's 1001.0 and a CSV's 1001", async () => {
+    await connection.run("CREATE TABLE sheet AS SELECT 1001.0::DOUBLE AS id, 'Bolt' AS part");
+    await connection.run("CREATE TABLE csv AS SELECT 1001::BIGINT AS id, 7 AS qty");
+    const combination: Combination = {
+      first: "sheet",
+      second: "csv",
+      keys: [{ first: "id", second: "id" }],
+      kind: "inner",
+    };
+    const sheet = await columnsOf("sheet");
+    const csv = await columnsOf("csv");
+    expect(await rows(combinePreviewSql(combination, sheet, csv))).toEqual([
+      { matched: 1n, only_first: 0n, only_second: 0n },
+    ]);
+    expect(await rows(combineSql(combination, sheet, csv))).toHaveLength(1);
+  });
+
+  it("counts a many-to-many match without pairing up every row", async () => {
+    // 100,000 rows on each side share one key: 10 billion pairs, too many to list one by one.
+    await connection.run("CREATE TABLE many_a AS SELECT 'x' AS k FROM range(100000)");
+    await connection.run(
+      "CREATE TABLE many_b AS SELECT 'x' AS k FROM range(100000) UNION ALL SELECT 'y'",
+    );
+    const combination: Combination = {
+      first: "many_a",
+      second: "many_b",
+      keys: [{ first: "k", second: "k" }],
+      kind: "full",
+    };
+    expect(
+      await rows(
+        combinePreviewSql(combination, await columnsOf("many_a"), await columnsOf("many_b")),
+      ),
+    ).toEqual([{ matched: 10_000_000_000n, only_first: 0n, only_second: 1n }]);
+  });
 });

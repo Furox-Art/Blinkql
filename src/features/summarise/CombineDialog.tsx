@@ -194,7 +194,7 @@ function CombineForm({ onRun }: { onRun: () => void }) {
         </div>
 
         <fieldset
-          className="flex flex-col gap-2 rounded-md border p-3"
+          className="flex min-w-0 flex-col gap-2 rounded-md border p-3"
           disabled={!first || !second}
         >
           <legend className="px-1 font-medium">Match rows where</legend>
@@ -262,7 +262,7 @@ function CombineForm({ onRun }: { onRun: () => void }) {
           </Button>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-1 rounded-md border p-3">
+        <fieldset className="flex min-w-0 flex-col gap-1 rounded-md border p-3">
           <legend className="px-1 font-medium">Keep</legend>
           {joinKinds.map((option) => (
             <div key={option.kind} className="flex items-start gap-2">
@@ -331,7 +331,8 @@ export function CombineDialog({ ref }: { ref?: Ref<CombineHandle> }) {
   useImperativeHandle(ref, () => ({ open: show }));
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button variant="outline" size="sm" onClick={show}>
+      {/* Phones have no room for it in the top bar; the command palette opens it there. */}
+      <Button variant="outline" size="sm" className="max-sm:hidden" onClick={show}>
         <Combine data-icon="inline-start" aria-hidden />
         Combine
       </Button>

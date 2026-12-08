@@ -21,7 +21,10 @@ async function loadSamples(page: Page, ...titles: string[]) {
   await expect(page.getByRole("status")).toHaveText(/^Engine ready/, { timeout: ENGINE_TIMEOUT });
   for (const title of titles) {
     await runCommand(page, `Load sample data: ${title}`);
-    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    // The dialog closes itself once the sample is built.
+    await expect(page.getByRole("dialog", { name: "Load sample data" })).toBeHidden({
+      timeout: SAMPLE_TIMEOUT,
+    });
   }
 }
 

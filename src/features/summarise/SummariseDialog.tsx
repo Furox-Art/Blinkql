@@ -110,7 +110,7 @@ function SummariseForm({ initialTable, onRun }: { initialTable?: string; onRun: 
           </select>
         </div>
 
-        <fieldset className="flex flex-col gap-1 rounded-md border p-3" disabled={!table}>
+        <fieldset className="flex min-w-0 flex-col gap-1 rounded-md border p-3" disabled={!table}>
           <legend className="px-1 font-medium">Group by</legend>
           {columns.length === 0 ? (
             <p className="text-muted-foreground">Choose a table first.</p>
@@ -138,7 +138,7 @@ function SummariseForm({ initialTable, onRun }: { initialTable?: string; onRun: 
           )}
         </fieldset>
 
-        <fieldset className="flex flex-col gap-2 rounded-md border p-3" disabled={!table}>
+        <fieldset className="flex min-w-0 flex-col gap-2 rounded-md border p-3" disabled={!table}>
           <legend className="px-1 font-medium">Totals</legend>
           <ul className="flex flex-col gap-1">
             {measures.map((measure, index) => {
@@ -152,7 +152,7 @@ function SummariseForm({ initialTable, onRun }: { initialTable?: string; onRun: 
                   <select
                     id={`${id}-measure-${measure.id}`}
                     aria-label={`Total ${n}`}
-                    className={`${fieldClass} flex-1`}
+                    className={`${fieldClass} min-w-0 flex-1`}
                     value={measure.kind}
                     onChange={(event) => {
                       const kind = event.target.value as MeasureKind;
@@ -174,7 +174,7 @@ function SummariseForm({ initialTable, onRun }: { initialTable?: string; onRun: 
                   {measure.kind !== "count" && (
                     <select
                       aria-label={`Column for total ${n}`}
-                      className={`${fieldClass} flex-1`}
+                      className={`${fieldClass} min-w-0 flex-1`}
                       value={measure.column ?? ""}
                       onChange={(event) =>
                         updateMeasure(measure.id, { column: event.target.value || undefined })
@@ -221,7 +221,7 @@ function SummariseForm({ initialTable, onRun }: { initialTable?: string; onRun: 
           </Button>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-2 rounded-md border p-3" disabled={!table}>
+        <fieldset className="flex min-w-0 flex-col gap-2 rounded-md border p-3" disabled={!table}>
           <legend className="px-1 font-medium">
             Keep rows where <span className="font-normal text-muted-foreground">(optional)</span>
           </legend>
@@ -344,7 +344,8 @@ export function SummariseDialog({ ref }: { ref?: Ref<SummariseHandle> }) {
   useImperativeHandle(ref, () => ({ open: show }));
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button variant="outline" size="sm" onClick={() => show()}>
+      {/* Phones have no room for it in the top bar; the command palette opens it there. */}
+      <Button variant="outline" size="sm" className="max-sm:hidden" onClick={() => show()}>
         <Sigma data-icon="inline-start" aria-hidden />
         Summarise
       </Button>
