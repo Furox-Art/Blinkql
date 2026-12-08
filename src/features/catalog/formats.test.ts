@@ -75,6 +75,9 @@ describe("SQL", () => {
       "read_json('a.jsonl', format = 'newline_delimited')",
     );
     expect(readerFor("xlsx", "m.xlsx")).toBe("read_xlsx('m.xlsx')");
+    expect(readerFor("tsv", "pasted_1.tsv")).toBe(
+      "read_csv('pasted_1.tsv', delim = '\\t', header = true)",
+    );
     expect(readerFor("csv", "it's.csv")).toBe("read_csv('it''s.csv')");
   });
 });

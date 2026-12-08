@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { importFiles } from "./catalog";
+import { importFiles, importPastedTable, isPastedTable } from "./catalog";
 
 function carriesFiles(event: DragEvent): boolean {
   return event.dataTransfer?.types.includes("Files") ?? false;
@@ -7,7 +7,7 @@ function carriesFiles(event: DragEvent): boolean {
 
 /**
  * Makes the whole window a drop target for files and shows a hint while files are dragged over it.
- * Dropped files are imported as tables.
+ * Dropped files are imported as tables, and so is a table pasted outside the editor and text fields.
  */
 export function FileDropOverlay() {
   const [dragging, setDragging] = useState(false);
@@ -42,15 +42,27 @@ export function FileDropOverlay() {
       void importFiles(Array.from(event.dataTransfer?.files ?? []));
     }
 
+    function onPaste(event: ClipboardEvent) {
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      const inField =
+        event.target instanceof Element &&
+        event.target.closest("input, textarea, [contenteditable]");
+      if (event.defaultPrevented || inField || !isPastedTable(text)) return;
+      event.preventDefault();
+      void importPastedTable(text);
+    }
+
     window.addEventListener("dragenter", onDragEnter);
     window.addEventListener("dragover", onDragOver);
     window.addEventListener("dragleave", onDragLeave);
     window.addEventListener("drop", onDrop);
+    window.addEventListener("paste", onPaste);
     return () => {
       window.removeEventListener("dragenter", onDragEnter);
       window.removeEventListener("dragover", onDragOver);
       window.removeEventListener("dragleave", onDragLeave);
       window.removeEventListener("drop", onDrop);
+      window.removeEventListener("paste", onPaste);
     };
   }, []);
 

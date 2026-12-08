@@ -6,7 +6,9 @@ import {
   forgetTable,
   getCatalog,
   importFiles,
+  importPastedTable,
   importUrl,
+  pasteTable,
   profileSql,
   reimportTables,
   resetCatalog,
@@ -148,6 +150,43 @@ describe("catalog", () => {
       },
     ]);
     expect(getCatalog().importing).toEqual([]);
+  });
+
+  it("imports pasted tab-separated text as pasted_1, pasted_2 and so on, and keeps a copy", async () => {
+    await importPastedTable("id\tname\n1\tpress\n");
+    await importPastedTable("a\tb\n");
+
+    expect(engine.query).toHaveBeenCalledWith(
+      `CREATE VIEW "pasted_1" AS SELECT * FROM read_csv('pasted_1.tsv', delim = '\\t', header = true)`,
+    );
+    const file = engine.registerFile.mock.calls[0]?.[1];
+    expect(await file?.text()).toBe("id\tname\n1\tpress\n");
+    expect(getCatalog().tables.map(({ name, format }) => [name, format])).toEqual([
+      ["pasted_1", "tsv"],
+      ["pasted_2", "tsv"],
+    ]);
+    await vi.waitFor(() => expect(storage.datasets.has("pasted_2")).toBe(true));
+  });
+
+  it("pastes a table from the clipboard, or says why it can't", async () => {
+    const readText = vi.fn(async () => "a\tb\n1\t2\n");
+    Object.defineProperty(navigator, "clipboard", { value: { readText }, configurable: true });
+
+    await pasteTable();
+    expect(getCatalog().tables.map(({ name }) => name)).toEqual(["pasted_1"]);
+
+    readText.mockResolvedValueOnce("just some words");
+    await pasteTable();
+    expect(getCatalog().failures).toEqual([
+      { fileName: "the clipboard", message: expect.stringMatching(/^It doesn't hold a table/) },
+    ]);
+
+    readText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
+    await pasteTable();
+    expect(getCatalog().failures).toEqual([
+      { fileName: "the clipboard", message: expect.stringMatching(/Ctrl\+V/) },
+    ]);
+    expect(getCatalog().tables).toHaveLength(1);
   });
 
   it("gives files with the same name separate tables, even when imported at once", async () => {
