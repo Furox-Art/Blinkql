@@ -22,6 +22,7 @@ import {
   runQuery,
   subscribeToQueryRun,
 } from "@/features/results/query-run";
+import { runUnlessDeclined } from "@/features/share/shared-sql";
 import { paramNames, substituteParams } from "./params";
 import { QueryTabs, type QueryTabsHandle } from "./QueryTabs";
 import type { SqlEditorHandle, SqlRange } from "./SqlEditor";
@@ -130,7 +131,7 @@ export function QueryPanel({ ref, onRestart }: Props) {
   }, [running]);
 
   const runSql = ({ sql, from }: { sql: string; from: number }) =>
-    void runQuery(substituteParams(sql, activeTab().params), from);
+    runUnlessDeclined(sql, () => void runQuery(substituteParams(sql, activeTab().params), from));
   const runEditor = () => editor.current && runSql(editor.current.sqlToRun());
   const onFormat = (formatted: boolean) =>
     setFormatFailed(formatted ? null : { run: getQueryRun(), tabId: activeTab().id });

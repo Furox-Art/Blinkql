@@ -26,6 +26,7 @@ import { activeTab, addTab } from "@/features/editor/tabs";
 import { getQueryRun, type QueryRun, subscribeToQueryRun } from "@/features/results/query-run";
 import { literalValues } from "./literals";
 import { decodeShareLink, encodeShareLink, SHARE_PREFIX } from "./share-link";
+import { rememberSharedSql } from "./shared-sql";
 
 /** The most literal values the warning lists; a query full of them would fill the dialog. */
 const MAX_LISTED = 10;
@@ -49,6 +50,7 @@ function openSharedQuery(): string | null {
   // In a new tab if this one has SQL in it, so the shared query doesn't replace it.
   if (activeTab().sql.trim() || editorContents().trim()) addTab();
   replaceEditorContents(shared.sql);
+  rememberSharedSql(shared.sql);
   setChartPreset(shared.chart ? { sql: shared.sql, ...shared.chart } : null);
   return "Opened a shared query. Run it once its data is loaded.";
 }

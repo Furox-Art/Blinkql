@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import type { Page } from "@playwright/test";
 import { animationsFinished, expect, test } from "./fixtures";
 
@@ -80,5 +82,37 @@ test.describe("Share links", () => {
     await expect(recipient.getByRole("img", { name: CHART })).toBeVisible();
     await expect(recipient.getByLabel("Aggregate")).toHaveValue("sum");
     await context.close();
+  });
+
+  test("asks before running a shared query that reads a web address", async ({ page }) => {
+    test.setTimeout(120_000);
+    let requests = 0;
+    const server = createServer((_, response) => {
+      requests++;
+      response.writeHead(200, { "Access-Control-Allow-Origin": "*" }).end("a\n1\n");
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    const sql = `SELECT * FROM read_csv('http://127.0.0.1:${port}/' || 'leak.csv')`;
+    const fragment = `#share=1.${Buffer.from(JSON.stringify({ sql })).toString("base64url")}`;
+
+    await page.goto(`/app/${fragment}`);
+    await expect(page.getByRole("status")).toHaveText(/^Engine ready/, { timeout: ENGINE_TIMEOUT });
+    const asked: string[] = [];
+    page.once("dialog", (dialog) => {
+      asked.push(dialog.message());
+      void dialog.dismiss();
+    });
+    await page.getByRole("button", { name: /^Run/ }).click();
+    await expect.poll(() => asked).toEqual([expect.stringMatching(/share link/)]);
+    await expect(page.getByRole("grid", { name: "Results" })).toHaveCount(0);
+    expect(requests).toBe(0);
+
+    // Once agreed to, the query runs.
+    page.on("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: /^Run/ }).click();
+    await expect(page.getByRole("grid", { name: "Results" })).toBeVisible();
+    expect(requests).toBeGreaterThan(0);
+    server.close();
   });
 });
