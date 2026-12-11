@@ -11,3 +11,7 @@ commit-msg:
   commands:
     commitlint:
       run: pnpm exec commitlint --edit {1}
+    sign-off:
+      # The Developer Certificate of Origin; see CONTRIBUTING.md. Commit with `git commit -s`.
+      run: |
+        grep -qi '^Signed-off-by: ' {1} || { echo 'Sign off your commit with git commit -s (see CONTRIBUTING.md).'; exit 1; }

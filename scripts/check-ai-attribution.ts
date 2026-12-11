@@ -1,13 +1,15 @@
-// Fails if any commit in a pull request, or its description, credits an AI tool.
+// Fails if any commit in a pull request, or its description, credits an AI tool, or if a commit
+// lacks its author's DCO sign-off (sign-off.ts).
 // Local hooks can be skipped with --no-verify; this runs in CI where they can't.
 //
 //   GITHUB_TOKEN=… GITHUB_REPOSITORY=owner/repo GITHUB_EVENT_PATH=event.json \
 //     node scripts/check-ai-attribution.ts
 import { readFileSync } from "node:fs";
 import { findAiAttribution } from "./ai-attribution.ts";
+import { lacksSignOff } from "./sign-off.ts";
 
 type PullRequestEvent = { pull_request: { number: number; body: string | null } };
-type Commit = { sha: string; commit: { message: string } };
+type Commit = Parameters<typeof lacksSignOff>[0] & { sha: string };
 
 const { GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_EVENT_PATH } = process.env;
 if (!GITHUB_TOKEN || !GITHUB_REPOSITORY || !GITHUB_EVENT_PATH) {
@@ -34,8 +36,9 @@ async function pullRequestCommits(): Promise<Commit[]> {
   }
 }
 
+const commits = await pullRequestCommits();
 const sources = [
-  ...(await pullRequestCommits()).map((c) => ({ name: c.sha.slice(0, 7), text: c.commit.message })),
+  ...commits.map((c) => ({ name: c.sha.slice(0, 7), text: c.commit.message })),
   { name: "PR description", text: pr.body ?? "" },
 ];
 
@@ -47,6 +50,19 @@ for (const { name, text } of sources) {
   }
 }
 
+const unsigned = commits.filter(lacksSignOff);
+for (const { sha, commit } of unsigned) {
+  console.error(`${sha.slice(0, 7)}: no Signed-off-by from ${commit.author.email}`);
+}
+if (unsigned.length) {
+  console.error(
+    "\nSign off your commits to certify the Developer Certificate of Origin" +
+      " (https://developercertificate.org): git rebase --signoff origin/main," +
+      " then git push --force-with-lease.",
+  );
+  process.exit(1);
+}
+
 if (failed) {
   console.error(
     "\nRemove the AI attribution above: reword the commits (git rebase -i, then force-push)" +
@@ -55,5 +71,5 @@ if (failed) {
   process.exit(1);
 }
 process.stdout.write(
-  `No AI attribution in ${sources.length - 1} commit(s) or the PR description.\n`,
+  `No AI attribution in ${sources.length - 1} commit(s) or the PR description, and every commit is signed off.\n`,
 );
