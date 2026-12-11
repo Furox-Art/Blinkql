@@ -1,0 +1,15 @@
+version = 1
+SPDX-PackageName = "Blinkql"
+SPDX-PackageDownloadLocation = "https://github.com/Karthik-beta/Blinkql"
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2026 Karthik P", "Blinkql contributors"]
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ".claude/skills/frontend-design/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Anthropic, PBC"
+SPDX-License-Identifier = "Apache-2.0"

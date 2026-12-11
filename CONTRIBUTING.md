@@ -111,3 +111,5 @@ Everyone taking part in Blinkql follows the [code of conduct](CODE_OF_CONDUCT.md
 ## Licence
 
 Blinkql is [MIT licensed](LICENSE). By contributing, you agree that your contributions are licensed under the same terms.
+
+The repository follows the [REUSE](https://reuse.software) specification: [`REUSE.toml`](REUSE.toml) records the copyright and licence of every file, and CI checks it. New files of your own are covered automatically. If you add a file someone else wrote, such as a vendored file or an image, add an entry for it to `REUSE.toml` with its author and licence, and put its licence text in `LICENSES/` (`reuse download <SPDX-ID>`).

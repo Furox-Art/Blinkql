@@ -41,6 +41,9 @@ jobs:
         with:
           persist-credentials: false
 
+      # Every file must declare its copyright and licence (REUSE.toml).
+      - uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: true
