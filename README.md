@@ -15,7 +15,7 @@ It's built for the exports operations teams live with, such as machine logs, ERP
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/workbench-dark.png">
-  <img src="docs/screenshots/workbench-light.png" alt="The Blinkql workbench: three sample tables in the sidebar, a query for the reject rate by machine and day in the editor, and its 48 result rows in the grid below">
+  <img src="docs/screenshots/workbench-light.png" alt="The Blinkql workbench: a million-row orders file in the sidebar, a query for orders and revenue by region and month in the editor, and its 70 result rows in the grid below">
 </picture>
 
 ## What you can do
@@ -41,7 +41,7 @@ It's built for the exports operations teams live with, such as machine logs, ERP
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chart-dark.png">
-  <img src="docs/screenshots/chart-light.png" alt="The same result as a bar chart of rejected parts by machine, with the chart type, X, aggregate and Y controls above it">
+  <img src="docs/screenshots/chart-light.png" alt="The same result as a bar chart of revenue by region, with the chart type, X, aggregate and Y controls above it">
 </picture>
 
 ## Privacy

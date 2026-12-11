@@ -22,6 +22,7 @@ Everything Blinkql needs to look like itself: the logo, the app icon, favicons, 
 | [`icon/blinkql-icon-square.svg`](icon/blinkql-icon-square.svg), [`-1024.png`](icon/blinkql-icon-square-1024.png) | Profile pictures (GitHub organisation, X, LinkedIn, Discord) and anywhere that applies its own mask. The lamp is centred, so a circle crop works. |
 | [`web/`](web) | Favicons, PWA icons, the web manifest, the link-preview image and the `<head>` tags. See [Web setup](#web-setup). |
 | [`social/github-social-preview.png`](social/github-social-preview.png) | The repository's social preview (1280 × 640) |
+| [`social/blinkql-demo.gif`](social/blinkql-demo.gif) | A 19-second demo for launch posts: a million-row orders CSV opens, a query runs and its result becomes a chart (1270 × 760) |
 | [`social/social-banner.png`](social/social-banner.png) | Profile header for X, Bluesky and Mastodon (1500 × 500, 3:1) |
 | [`brand-sheet.png`](brand-sheet.png), [`.pdf`](brand-sheet.pdf) | Brand at a glance, for press kits, partners and new contributors |
 | [`slides/blinkql-slides.pdf`](slides/blinkql-slides.pdf) | Slide template with seven layouts: title, section, content, code, one number, product and close |

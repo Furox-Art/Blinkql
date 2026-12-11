@@ -15,12 +15,12 @@ const SOURCE = "https://github.com/Karthik-beta/Blinkql/blob/main/";
 export const screenshots: Readonly<Record<string, { alt: string; width: number; height: number }>> =
   {
     workbench: {
-      alt: "The Blinkql workbench: three sample tables in the sidebar, a query for the reject rate by machine and day in the editor, and its 48 result rows in the grid below",
+      alt: "The Blinkql workbench: a million-row orders file in the sidebar, a query for orders and revenue by region and month in the editor, and its 70 result rows in the grid below",
       width: 1440,
       height: 900,
     },
     chart: {
-      alt: "A query's result as a bar chart of rejected parts by machine, with the chart type, X, aggregate and Y controls above it",
+      alt: "A query's result as a bar chart of revenue by region, with the chart type, X, aggregate and Y controls above it",
       width: 1440,
       height: 900,
     },
@@ -264,7 +264,7 @@ export function renderDocsPage({ page, fragment, wordmarkSvg }: DocsPageInput): 
     <meta property="og:image" content="${SITE}/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Blinkql wordmark and the headline Queries in the blink of an eye, beside a SQL query that returned 10 rows in 38 ms" />
+    <meta property="og:image:alt" content="The Blinkql wordmark and the headline Queries in the blink of an eye, beside a SQL query of revenue by region that returned 7 rows in 416 ms" />
     <meta name="twitter:card" content="summary_large_image" />
     ${structuredData(title, description, `${SITE}${path}`, !page)}
     <link rel="stylesheet" href="/src/docs/docs.css" />
