@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.6.0](https://github.com/Karthik-beta/Blinkql/compare/blinkql-v1.5.1...blinkql-v1.6.0) (2026-12-11)
+
+
+### Features
+
+* **samples:** add shop, website and subscription samples and templates, and lead with them ([#245](https://github.com/Karthik-beta/Blinkql/issues/245)) ([8c1e03c](https://github.com/Karthik-beta/Blinkql/commit/8c1e03c1f615901edc3731d9577e8b6dc5e4a4e3))
+
+
+### Documentation
+
+* **contributing:** allow AI tools when disclosed and reviewed by a person ([#230](https://github.com/Karthik-beta/Blinkql/issues/230)) ([e39ed4b](https://github.com/Karthik-beta/Blinkql/commit/e39ed4b0525ac00f7ec95cb33699f390573ec09d))
+* **readme:** name DuckDB and SQLite files in the opening sentence ([#243](https://github.com/Karthik-beta/Blinkql/issues/243)) ([a47886b](https://github.com/Karthik-beta/Blinkql/commit/a47886bb7517a0950385deae03fb708576f54fd6))
+* show an online shop's orders instead of factory data in screenshots and previews ([#244](https://github.com/Karthik-beta/Blinkql/issues/244)) ([d65446c](https://github.com/Karthik-beta/Blinkql/commit/d65446cc132bf379fffb11b939dd77da3d67f35d))
+* **site:** describe 1.5 on the landing page, docs and llms.txt ([#228](https://github.com/Karthik-beta/Blinkql/issues/228)) ([25a181a](https://github.com/Karthik-beta/Blinkql/commit/25a181a6db35c7e1cc17b56824a54f9b3cf6212e))
+
 ## [1.5.1](https://github.com/Karthik-beta/Blinkql/compare/blinkql-v1.5.0...blinkql-v1.5.1) (2026-12-08)
 
 
