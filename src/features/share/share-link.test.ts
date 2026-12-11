@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { decodeShareLink, encodeShareLink, SHARE_PREFIX } from "./share-link";
 
@@ -55,5 +56,51 @@ describe("share links", () => {
   it("drops fields it doesn't know", () => {
     const fragment = `${SHARE_PREFIX}1.${base64url('{"sql":"SELECT 1","rows":[[1]],"chart":{"type":"line","x":"a","extra":1}}')}`;
     expect(decodeShareLink(fragment)).toEqual({ sql: "SELECT 1", chart: { type: "line", x: "a" } });
+  });
+});
+
+describe("share links, for any input", () => {
+  const text = fc.string({ unit: "binary" });
+  const payload = fc.record(
+    {
+      sql: text.filter((sql) => sql.trim() !== ""),
+      chart: fc.record(
+        {
+          type: fc.constantFrom("bar", "line", "scatter", "histogram", "pareto" as const),
+          x: text,
+          y: text,
+          aggregate: fc.constantFrom("count", "sum", "avg", "min", "max" as const),
+        },
+        { requiredKeys: ["type", "x"] },
+      ),
+    },
+    { requiredKeys: ["sql"] },
+  );
+
+  it("round-trips every query and chart setting", () => {
+    fc.assert(
+      fc.property(payload, (shared) => {
+        expect(decodeShareLink(encodeShareLink(shared))).toEqual(shared);
+      }),
+    );
+  });
+
+  // The fragment comes from whoever wrote the link, so reading it must never throw.
+  it("never throws on a fragment it didn't write", () => {
+    const fragment = fc.oneof(
+      text,
+      text.map((rest) => `${SHARE_PREFIX}1.${rest}`),
+      fc
+        .json()
+        .map(
+          (json) =>
+            `${SHARE_PREFIX}1.${base64url(String.fromCharCode(...new TextEncoder().encode(json)))}`,
+        ),
+    );
+    fc.assert(
+      fc.property(fragment, (hash) => {
+        decodeShareLink(hash);
+      }),
+    );
   });
 });

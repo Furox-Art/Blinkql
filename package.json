@@ -71,6 +71,7 @@
     "@types/sql.js": "^1.16.1",
     "@vitejs/plugin-react": "^6.1.2",
     "culori": "^4.0.2",
+    "fast-check": "^4.11.0",
     "jsdom": "^30.1.3",
     "lefthook": "^2.2.2",
     "rollup-plugin-visualizer": "^7.1.1",
