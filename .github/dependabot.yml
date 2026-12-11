@@ -32,6 +32,19 @@ updates:
     labels: [dependencies]
     open-pull-requests-limit: 10
 
+  # The Vercel CLI the deploy workflow installs; ci(deps) because it only touches deploys.
+  - package-ecosystem: npm
+    directory: /.github/vercel-cli
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: ci
+      include: scope
+    labels: [dependencies]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

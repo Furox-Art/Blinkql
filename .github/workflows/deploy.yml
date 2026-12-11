@@ -32,7 +32,6 @@ concurrency:
 env:
   VERCEL_ORG_ID: team_9s3k9SAVh1EvcghKkL2Lv3hh
   VERCEL_PROJECT_ID: prj_ZYMbLwKzTqOSE51hwfvZPsWVGkoY
-  VERCEL_CLI_VERSION: 64.3.1
 
 jobs:
   deploy:
@@ -77,8 +76,11 @@ jobs:
         with:
           node-version: 24
 
+      # The CLI version and every package's hash are locked in .github/vercel-cli.
       - name: Install Vercel CLI
-        run: npm install --global vercel@${{ env.VERCEL_CLI_VERSION }}
+        run: |
+          npm ci --prefix .github/vercel-cli --ignore-scripts --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.github/vercel-cli/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Set target
         id: target
