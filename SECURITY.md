@@ -6,7 +6,7 @@ Please **don't** open a public issue, discussion or pull request for a security 
 
 Include what you found, how to reproduce it and what an attacker could do with it. If a sample file helps, use synthetic data only.
 
-Reports are acknowledged as quickly as possible. We'll keep you updated while the fix is made, and credit you in the fix's release notes unless you'd rather not be named.
+Reports are acknowledged within 14 days, and usually much sooner. We'll keep you updated while the fix is made, and credit you in the fix's release notes unless you'd rather not be named.
 
 ## Supported versions
 
