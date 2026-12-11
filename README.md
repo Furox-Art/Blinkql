@@ -9,6 +9,8 @@
 
 [![CI](https://github.com/Karthik-beta/Blinkql/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Karthik-beta/Blinkql/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Karthik-beta/Blinkql/badge)](https://scorecard.dev/viewer/?uri=github.com/Karthik-beta/Blinkql)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18006/badge)](https://www.bestpractices.dev/projects/18006)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/18006/baseline)](https://www.bestpractices.dev/projects/18006)
 [![Latest release](https://img.shields.io/github/v/release/Karthik-beta/Blinkql)](https://github.com/Karthik-beta/Blinkql/releases/latest)
 [![MIT License](https://img.shields.io/github/license/Karthik-beta/Blinkql)](LICENSE)
 
