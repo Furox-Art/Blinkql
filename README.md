@@ -7,7 +7,7 @@
 
 **Queries in the blink of an eye.**
 
-Blinkql is a SQL workbench that runs in your browser. Open a CSV, Excel, Parquet or JSON file, write a query and get your results in milliseconds. The engine runs inside the tab, so your files never leave your computer: no account, no server, no upload.
+Blinkql is a SQL workbench that runs in your browser. Open a CSV, Excel, Parquet, JSON, DuckDB or SQLite file, write a query and get your results in milliseconds. The engine runs inside the tab, so your files never leave your computer: no account, no server, no upload.
 
 It's built for the exports teams live with, such as online-shop orders, website analytics, finance and CRM reports, application logs and sensor dumps of 1–2 million rows. It comes with ready-made analyses for revenue, conversion funnels, subscriptions, reconciliation, logistics and factory reporting.
 
