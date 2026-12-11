@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.6.1](https://github.com/Karthik-beta/Blinkql/compare/blinkql-v1.6.0...blinkql-v1.6.1) (2026-12-11)
+
+
+### Bug fixes
+
+* **charts:** stop slow regex backtracking when stripping a final semicolon ([#253](https://github.com/Karthik-beta/Blinkql/issues/253)) ([68b9f2b](https://github.com/Karthik-beta/Blinkql/commit/68b9f2b7f4381b46985bdb34cdad6edc874a5334))
+* **share:** ask before running a shared query that reads beyond the loaded tables ([#266](https://github.com/Karthik-beta/Blinkql/issues/266)) ([c64e54b](https://github.com/Karthik-beta/Blinkql/commit/c64e54b5bed3c3493ee00931cf616f54764f86a7))
+
+
+### Documentation
+
+* add governance, dependency policy and vulnerability disclosure ([#265](https://github.com/Karthik-beta/Blinkql/issues/265)) ([0b5575f](https://github.com/Karthik-beta/Blinkql/commit/0b5575fcb03c057457c26a456506f2398a3cc1a2))
+* **readme:** add the OpenSSF Best Practices and Baseline badges ([#260](https://github.com/Karthik-beta/Blinkql/issues/260)) ([b0c0fad](https://github.com/Karthik-beta/Blinkql/commit/b0c0fad575a9d44e41e901b0e1e8163acb343f06))
+* **security:** commit to acknowledging reports within 14 days ([#249](https://github.com/Karthik-beta/Blinkql/issues/249)) ([aded627](https://github.com/Karthik-beta/Blinkql/commit/aded627f8785c92ad1f2e922d01c9c9539d601c2))
+
 ## [1.6.0](https://github.com/Karthik-beta/Blinkql/compare/blinkql-v1.5.1...blinkql-v1.6.0) (2026-12-11)
 
 

@@ -1,7 +1,7 @@
 {
   "name": "blinkql",
   "private": true,
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Queries in the blink of an eye.",
   "license": "MIT",
   "type": "module",
