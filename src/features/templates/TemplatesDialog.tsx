@@ -5,6 +5,8 @@ import { ArrowLeft, LayoutTemplate } from "lucide-react";
 import {
   type FormEvent,
   type Ref,
+  Suspense,
+  use,
   useEffect,
   useId,
   useImperativeHandle,
@@ -25,7 +27,6 @@ import { setChartPreset } from "@/features/charts/chart-preset";
 import { replaceEditorContents } from "@/features/editor/insert";
 import { runQuery } from "@/features/results/query-run";
 import { loadSample } from "@/features/samples/samples";
-import { templates } from "./registry";
 import {
   autoMap,
   autoMapColumns,
@@ -38,6 +39,12 @@ import {
   type TemplateTable,
 } from "./template";
 
+// The templates load when the gallery first opens, which keeps them out of the workbench's first
+// download.
+let templatesLoading: Promise<readonly Template[]> | undefined;
+const loadTemplates = () =>
+  (templatesLoading ??= import("./registry").then(({ templates }) => templates));
+
 export const fieldClass =
   "h-7 min-w-0 rounded-md border border-input bg-background px-1.5 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 aria-invalid:border-destructive";
 
@@ -48,6 +55,7 @@ function Gallery({
   returnTo: string | null;
   onChoose: (template: Template) => void;
 }) {
+  const templates = use(loadTemplates());
   const previous = useRef<HTMLButtonElement>(null);
   useEffect(() => previous.current?.focus(), []);
   return (
@@ -369,7 +377,9 @@ export function TemplatesDialog({ ref }: { ref?: Ref<TemplatesHandle> }) {
             onRun={() => setOpen(false)}
           />
         ) : (
-          <Gallery returnTo={returnTo} onChoose={setChosen} />
+          <Suspense fallback={<DialogTitle>Templates</DialogTitle>}>
+            <Gallery returnTo={returnTo} onChoose={setChosen} />
+          </Suspense>
         )}
       </DialogContent>
     </Dialog>

@@ -7,7 +7,7 @@ const ENGINE_TIMEOUT = 60_000;
 
 const tour = (page: Page) => page.getByRole("region", { name: "Tour" });
 const chart = (page: Page) =>
-  page.getByRole("img", { name: /^Bar chart of avg\(reject_rate_pct\) by machine_id, 8 bars/ });
+  page.getByRole("img", { name: /^Bar chart of sum\(revenue\) by region, 7 bars/ });
 
 test.describe("Onboarding tour", () => {
   test("takes a new user from the empty workbench to a chart", async ({ page, makeAxeBuilder }) => {
@@ -18,14 +18,12 @@ test.describe("Onboarding tour", () => {
     const scan = await makeAxeBuilder().analyze();
     expect(scan.violations).toEqual([]);
 
-    await tour(page).getByRole("button", { name: "Load quality checks" }).click();
-    await expect(page.getByRole("treeitem", { name: /^quality_checks / })).toBeVisible({
+    await tour(page).getByRole("button", { name: "Load shop orders" }).click();
+    await expect(page.getByRole("treeitem", { name: /^orders / })).toBeVisible({
       timeout: ENGINE_TIMEOUT,
     });
     await expect(tour(page)).toContainText("Step 2 of 3");
-    await expect(page.getByRole("textbox", { name: "SQL editor" })).toContainText(
-      "FROM quality_checks",
-    );
+    await expect(page.getByRole("textbox", { name: "SQL editor" })).toContainText("FROM orders");
 
     await tour(page).getByRole("button", { name: "Run the query" }).click();
     await expect(tour(page)).toContainText("Step 3 of 3");
@@ -79,7 +77,7 @@ test.describe("Onboarding tour", () => {
     await page.keyboard.press("Enter");
 
     // Each step puts the focus on its button, so Enter carries on.
-    await expect(tour(page).getByRole("button", { name: "Load quality checks" })).toBeFocused();
+    await expect(tour(page).getByRole("button", { name: "Load shop orders" })).toBeFocused();
     await page.keyboard.press("Enter");
     const run = tour(page).getByRole("button", { name: "Run the query" });
     await expect(run).toBeFocused({ timeout: ENGINE_TIMEOUT });

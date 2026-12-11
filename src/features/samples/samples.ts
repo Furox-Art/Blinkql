@@ -1,8 +1,10 @@
-// Sample datasets for templates, onboarding and teaching: a week in a made-up factory and a quarter
-// of its shipments. Every table is generated in SQL with `range()`, and `hash()` stands in for
-// randomness, so the data is the same on every run and nothing is downloaded. The machines,
-// operators, orders, plants, carriers and lanes are synthetic; they follow the shape of real MES,
-// ERP and transport management exports (issues #42 and #169).
+// Sample datasets for templates, onboarding and teaching: a made-up online shop's orders, its
+// website's events and a software company's subscriptions, then a week in a made-up factory and a
+// quarter of its shipments. Every table is generated in SQL with `range()`, and `hash()` stands in
+// for randomness, so the data is the same on every run and nothing is downloaded. Every customer,
+// session, machine, operator, plant, carrier and lane is synthetic; the tables follow the shape of
+// real shop, web analytics, billing, MES, ERP and transport management exports (issues #42 and
+// #169).
 import { exportQuery } from "@/engine/engine";
 import { getCatalog, importFiles } from "@/features/catalog/catalog";
 
@@ -273,7 +275,124 @@ SELECT
 FROM booked
 ORDER BY shipment_id`;
 
+// A year of an online shop's orders, shaped like the landing page's sample with a customer added.
+// Orders grow through the year, so later months have more. Each customer gets an id as they first
+// appear and keeps their region; early customers come back more often, so there are repeat
+// customers to count. One order in fifty has no region, as exports often do.
+const orderCount = 20_000;
+const ordersSql = `WITH draws AS (
+  SELECT i, ${unit("i", "21")} AS u, ${unit("i", "22")} AS v, ${unit("i", "23")} AS w,
+    ${unit("i", "24")} AS x,
+    CAST(floor(365 * (sqrt(1 + 3 * i / ${orderCount}) - 1)) AS INTEGER) AS day,
+    CAST(floor(x * x * (600 + 5400 * i / ${orderCount})) AS INTEGER) AS c,
+    ${unit("c", "25")} AS r
+  FROM range(${orderCount}) t(i)
+)
+SELECT
+  CAST(100001 + i AS INTEGER) AS order_id,
+  'C-' || (10001 + c) AS customer_id,
+  DATE '2025-01-01' + day AS ordered_at,
+  CASE WHEN u >= 0.02 THEN
+    CASE WHEN r < 0.32 THEN 'Europe'
+      WHEN r < 0.60 THEN 'North America'
+      WHEN r < 0.79 THEN 'Asia Pacific'
+      WHEN r < 0.88 THEN 'Latin America'
+      WHEN r < 0.94 THEN 'Middle East'
+      ELSE 'Africa' END
+  END AS region,
+  CAST(9.5 + 140 * v * v + 25 * w AS DECIMAL(10, 2)) AS total,
+  w < 0.02 + 0.07 * v + 0.04 * u AS returned
+FROM draws
+ORDER BY order_id`;
+
+// A month of the shop's website, one row per event. Every session views one to three pages; about
+// a third add to the cart, fewer check out and fewer still buy, and mobile visitors buy least.
+const webEventsSql = `WITH devices(d, device, buy_factor) AS (VALUES
+  (0, 'mobile', 0.7), (1, 'desktop', 1.3), (2, 'tablet', 1.0)
+),
+sessions AS (
+  SELECT s, ${unit("s", "31")} AS q, CAST(floor(q * q * 4000) AS INTEGER) AS usr,
+    TIMESTAMP '2026-11-01' + to_seconds(CAST(floor(${unit("s", "32")} * 30 * 86400) AS BIGINT))
+      AS started,
+    ${unit("s", "33")} AS dv,
+    CASE WHEN dv < 0.55 THEN 0 WHEN dv < 0.93 THEN 1 ELSE 2 END AS d,
+    1 + CAST(hash(s, 34) % 3 AS INTEGER) AS views,
+    ${unit("s", "35")} AS a, ${unit("s", "36")} AS b, ${unit("s", "37")} AS c
+  FROM range(10000) t(s)
+),
+steps AS (
+  SELECT sessions.*, device, k,
+    CASE WHEN k < 3 THEN 'page_view' ELSE ['add_to_cart', 'checkout', 'purchase'][k - 2] END
+      AS event,
+    CASE WHEN k < 3 THEN k < views
+      WHEN k = 3 THEN a < 0.32
+      WHEN k = 4 THEN a < 0.32 AND b < 0.42 * buy_factor
+      ELSE a < 0.32 AND b < 0.42 * buy_factor AND c < 0.72 END AS happened,
+    '/product/' || (101 + hash(s, 39) % 60) AS product
+  FROM sessions JOIN devices USING (d), range(6) t(k)
+)
+SELECT
+  'S-' || (100001 + s) AS session_id,
+  'U-' || (10001 + usr) AS user_id,
+  started + to_seconds(k * 75 + CAST(hash(s, k, 38) % 60 AS INTEGER)) AS event_time,
+  event,
+  CASE event WHEN 'checkout' THEN '/checkout' WHEN 'purchase' THEN '/checkout/complete'
+    WHEN 'add_to_cart' THEN product
+    ELSE ['/', '/search', '/category/shoes', '/category/bags', product]
+      [1 + CAST(hash(s, k, 40) % 5 AS INTEGER)] END AS page,
+  device,
+  ['United Kingdom', 'United States', 'Germany', 'India', 'Australia', 'Canada', 'France',
+    'Brazil'][1 + CAST(hash(usr, 41) % 8 AS INTEGER)] AS country
+FROM steps
+WHERE happened
+ORDER BY event_time, session_id`;
+
+// Two years of a software company's subscriptions, from December 2024 to November 2026. Sign-ups
+// grow over time. Each plan loses a share of its subscribers every month, cheaper plans more, and
+// a subscription still running at the end of November 2026 has no cancellation date.
+const subscriptionsSql = `WITH plans(p, plan, monthly_price, churn) AS (VALUES
+  (0, 'Starter', 19, 0.06), (1, 'Team', 49, 0.035), (2, 'Business', 129, 0.015)
+),
+started AS (
+  SELECT i, plan, monthly_price,
+    DATE '2024-12-01' + CAST(floor(730 * (sqrt(1 + 3 * i / 2000) - 1)) AS INTEGER) AS started_on,
+    started_on + 30 * CAST(floor(ln(1 - ${unit("i", "52")}) / ln(1 - churn)) AS INTEGER) + 1
+      + CAST(hash(i, 54) % 29 AS INTEGER) AS cancelled_on
+  FROM (SELECT i, ${unit("i", "51")} AS u FROM range(2000) t(i))
+  JOIN plans ON p = CASE WHEN u < 0.55 THEN 0 WHEN u < 0.88 THEN 1 ELSE 2 END
+)
+SELECT
+  'SUB-' || (10001 + i) AS subscription_id,
+  'CUS-' || (1001 + hash(i, 53) % 1600) AS customer,
+  plan,
+  CAST(monthly_price AS DECIMAL(10, 2)) AS monthly_price,
+  started_on,
+  CASE WHEN cancelled_on <= DATE '2026-11-30' THEN cancelled_on END AS cancelled_on
+FROM started
+ORDER BY subscription_id`;
+
 export const samples: readonly Sample[] = [
+  {
+    name: "orders",
+    title: "Shop orders",
+    description:
+      "A year of a made-up online shop's orders: customer, date, region, total and whether it was returned.",
+    sql: ordersSql,
+  },
+  {
+    name: "web_events",
+    title: "Website events",
+    description:
+      "A month of the shop's website: page views, add-to-carts, checkouts and purchases by session.",
+    sql: webEventsSql,
+  },
+  {
+    name: "subscriptions",
+    title: "Subscriptions",
+    description:
+      "Two years of a software company's subscriptions: plan, monthly price, start and cancellation.",
+    sql: subscriptionsSql,
+  },
   {
     name: "machine_telemetry",
     title: "Machine telemetry",

@@ -18,18 +18,18 @@ export const reconciliation: Template = {
   id: "reconciliation",
   title: "Two-file reconciliation",
   description:
-    "Every key where two systems disagree, such as ERP and MES: missing on one side or with a " +
+    "Every key where two systems disagree, such as an order system and a warehouse: missing on one side or with a " +
     "different quantity, largest variance first.",
   tables: [
     {
       key: "left",
-      label: "First system (e.g. ERP)",
+      label: "First system (e.g. orders)",
       sample: "erp_orders",
       columns: [key, quantity(["reported_qty", "confirmed_qty", "booked_qty"])],
     },
     {
       key: "right",
-      label: "Second system (e.g. MES)",
+      label: "Second system (e.g. warehouse)",
       sample: "mes_orders",
       columns: [key, quantity(["good_qty", "produced_qty", "output"])],
     },

@@ -1,13 +1,13 @@
 <h2>Run a template</h2>
-<p>A template is a ready-made query written against named columns rather than one particular file. You tell it which of your columns to use, and it writes the SQL with your column names in it. This example runs one on the sample shipments, so you can follow along without a file of your own.</p>
+<p>A template is a ready-made query written against named columns rather than one particular file. You tell it which of your columns to use, and it writes the SQL with your column names in it. This example runs one on the sample shop orders, so you can follow along without a file of your own.</p>
 <ol>
   <li>In the header, select <strong>Templates</strong>. You can also press <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) and choose <strong>Browse templates</strong>.</li>
-  <li>Choose <strong>On-time delivery by carrier</strong>.</li>
-  <li>If the <code>shipments</code> table isn't loaded yet, select <strong>Load sample data</strong> in the <strong>Shipments</strong> box. The form fills in the table and its columns.</li>
-  <li>Check the column each field uses. To count deliveries up to a day late as on time, set <strong>Days of grace</strong> to <code>1</code>.</li>
+  <li>Choose <strong>Revenue by month</strong>.</li>
+  <li>If the <code>orders</code> table isn't loaded yet, select <strong>Load sample data</strong> in the <strong>Orders</strong> box. The form fills in the table and its columns.</li>
+  <li>Check the column each field uses. For one row a month instead of one per region, set <strong>Group by</strong> to <strong>None</strong>.</li>
   <li>Select <strong>Run</strong>.</li>
 </ol>
-<p>The dialog closes, the template's SQL goes into the editor and runs, and the result opens as a chart. Here it's a bar chart of <code>on_time_pct</code> by carrier. Select <strong>Table</strong> to see the rows. The first line of the query is a comment with the template's title, such as <code>-- On-time delivery by carrier</code>. The query is now yours, so you can change it and run it again like any other. To read the result, see <a href="/docs/explore-results/">Explore results</a>.</p>
+<p>The dialog closes, the template's SQL goes into the editor and runs, and the result opens as a chart. Here it's a line chart of <code>revenue</code> by month. Select <strong>Table</strong> to see the rows. The first line of the query is a comment with the template's title, such as <code>-- Revenue by month</code>. The query is now yours, so you can change it and run it again like any other. To read the result, see <a href="/docs/explore-results/">Explore results</a>.</p>
 <p>The gallery lists the templates in alphabetical order. Below they're grouped by the kind of data they read. Each one runs out of the box on one of the samples, named under its title.</p>
 
 <h2>How column matching works</h2>
@@ -27,18 +27,53 @@
 </ul>
 <p>A field marked <strong>(optional)</strong> can stay at <strong>None</strong>. While something stops the template from running, <strong>Run</strong> is unavailable and the form says why next to it, for example "Choose a column for Machine." or "Started at needs a temporal column; started_at is VARCHAR."</p>
 
+<h2>Sales, website and subscription templates</h2>
+<p>These read the exports most businesses have: orders from a shop or a till, events from a website's analytics, and subscriptions from a billing system.</p>
+
+<h3>Revenue by month</h3>
+<p>The number of orders, the revenue and the average order value for each calendar month. Map <strong>Group by</strong> to a column such as a region, channel or store to get one row per month for each of its values, or leave it at <strong>None</strong> for one row a month. The chart adds the groups up, so it shows the whole month's revenue. Runs on <code>orders</code>. The result has <code>month</code>, <code>segment</code>, <code>orders</code>, <code>revenue</code> and <code>avg_order</code>.</p>
+<table>
+  <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Matches columns named, for example</th></tr></thead>
+  <tbody>
+    <tr><td>Order date</td><td>Date or time</td><td><code>ordered_at</code>, <code>order_date</code>, <code>date</code>, <code>created_at</code>, <code>invoice_date</code></td></tr>
+    <tr><td>Order total</td><td>Number</td><td><code>total</code>, <code>order_total</code>, <code>amount</code>, <code>revenue</code>, <code>sales</code></td></tr>
+    <tr><td>Group by (optional)</td><td>Text</td><td><code>region</code>, <code>channel</code>, <code>country</code>, <code>store</code>, <code>category</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Conversion funnel</h3>
+<p>How many sessions reach each step of a funnel, with the share kept from the step before (<code>step_conversion_pct</code>) and from the first step (<code>overall_conversion_pct</code>). A session reaches a step when it has that step's event and every earlier one. <strong>Step 1</strong> to <strong>Step 4</strong> are the event names, <code>page_view</code>, <code>add_to_cart</code>, <code>checkout</code> and <code>purchase</code> to start with. Change them to the names in your file, and leave a step empty to leave it out. To count people rather than visits, map <strong>Session</strong> to a user column. Runs on <code>web_events</code>. The result has <code>step_no</code>, <code>step</code>, <code>sessions</code>, <code>step_conversion_pct</code> and <code>overall_conversion_pct</code>.</p>
+<table>
+  <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Matches columns named, for example</th></tr></thead>
+  <tbody>
+    <tr><td>Session</td><td>Text</td><td><code>session</code>, <code>session_id</code>, <code>visit_id</code></td></tr>
+    <tr><td>Event</td><td>Text</td><td><code>event</code>, <code>event_name</code>, <code>event_type</code>, <code>action</code></td></tr>
+  </tbody>
+</table>
+
+<h3>Monthly recurring revenue and churn</h3>
+<p>For each month from the first start date to the last start or cancellation: the subscriptions active at the month's end and their monthly recurring revenue, how many started and were cancelled, and the churn rate. A subscription is active from its start date until the day before it's cancelled, and one with no cancellation date is still running. The churn rate is the share of subscriptions active at the start of the month that were cancelled during it, so one that starts and is cancelled in the same month counts as new and churned but not in the rate. Runs on <code>subscriptions</code>. The result has <code>month</code>, <code>active</code>, <code>mrr</code>, <code>new</code>, <code>churned</code> and <code>churn_rate_pct</code>.</p>
+<table>
+  <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Matches columns named, for example</th></tr></thead>
+  <tbody>
+    <tr><td>Started</td><td>Date or time</td><td><code>started_on</code>, <code>start_date</code>, <code>started_at</code>, <code>subscribed_on</code></td></tr>
+    <tr><td>Cancelled</td><td>Date or time</td><td><code>cancelled_on</code>, <code>cancelled_at</code>, <code>canceled_at</code>, <code>cancellation_date</code>, <code>end_date</code></td></tr>
+    <tr><td>Monthly price</td><td>Number</td><td><code>monthly_price</code>, <code>mrr</code>, <code>monthly_amount</code>, <code>monthly_fee</code></td></tr>
+  </tbody>
+</table>
+
 <h2>Reconciliation and data-quality templates</h2>
 <p>These compare two files, or check one file before it's loaded into another system.</p>
 
 <h3>Two-file reconciliation</h3>
-<p>Every key where two systems, such as an ERP and an MES, disagree. A key is listed when it's missing on one side or has a different quantity, largest variance first. Each side's quantities are added up per key first, and keys are compared as text, so <code>1001</code> matches <code>'1001'</code>. The <code>status</code> column says <code>Only in first</code>, <code>Only in second</code> or <code>Quantities differ</code>. <strong>Tolerance</strong> leaves out keys found on both sides whose quantities differ by no more than that amount. Runs on <code>erp_orders</code> and <code>mes_orders</code>, whose columns have different names, as they often do in real exports.</p>
+<p>Every key where two systems disagree, such as an order system and a warehouse, or an ERP and an MES. A key is listed when it's missing on one side or has a different quantity, largest variance first. Each side's quantities are added up per key first, and keys are compared as text, so <code>1001</code> matches <code>'1001'</code>. The <code>status</code> column says <code>Only in first</code>, <code>Only in second</code> or <code>Quantities differ</code>. <strong>Tolerance</strong> leaves out keys found on both sides whose quantities differ by no more than that amount. Runs on <code>erp_orders</code> and <code>mes_orders</code>, whose columns have different names, as they often do in real exports.</p>
 <table>
   <thead><tr><th scope="col">Table and field</th><th scope="col">Type</th><th scope="col">Matches columns named, for example</th></tr></thead>
   <tbody>
-    <tr><td>First system (e.g. ERP), Key</td><td>Text</td><td><code>key</code>, <code>order_id</code>, <code>work_order</code>, <code>order_number</code></td></tr>
-    <tr><td>First system (e.g. ERP), Quantity</td><td>Number</td><td><code>quantity</code>, <code>qty</code>, <code>reported_qty</code>, <code>confirmed_qty</code></td></tr>
-    <tr><td>Second system (e.g. MES), Key</td><td>Text</td><td><code>key</code>, <code>order_id</code>, <code>work_order</code>, <code>order_number</code></td></tr>
-    <tr><td>Second system (e.g. MES), Quantity</td><td>Number</td><td><code>quantity</code>, <code>qty</code>, <code>good_qty</code>, <code>produced_qty</code></td></tr>
+    <tr><td>First system (e.g. orders), Key</td><td>Text</td><td><code>key</code>, <code>order_id</code>, <code>work_order</code>, <code>order_number</code></td></tr>
+    <tr><td>First system (e.g. orders), Quantity</td><td>Number</td><td><code>quantity</code>, <code>qty</code>, <code>reported_qty</code>, <code>confirmed_qty</code></td></tr>
+    <tr><td>Second system (e.g. warehouse), Key</td><td>Text</td><td><code>key</code>, <code>order_id</code>, <code>work_order</code>, <code>order_number</code></td></tr>
+    <tr><td>Second system (e.g. warehouse), Quantity</td><td>Number</td><td><code>quantity</code>, <code>qty</code>, <code>good_qty</code>, <code>produced_qty</code></td></tr>
   </tbody>
 </table>
 

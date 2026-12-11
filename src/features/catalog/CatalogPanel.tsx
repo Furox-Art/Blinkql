@@ -515,8 +515,8 @@ function LoadSampleButton({
       <DialogContent>
         <DialogTitle>Load sample data</DialogTitle>
         <DialogDescription>
-          A made-up factory's week and a quarter of its shipments, generated in this browser. Each
-          sample becomes a table.
+          A made-up online shop's orders and website events, a software company's subscriptions, and
+          a factory's week and shipments, generated in this browser. Each sample becomes a table.
         </DialogDescription>
         <ul className="-mx-2 flex flex-col">
           {samples.map((sample) => {

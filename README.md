@@ -9,7 +9,7 @@
 
 Blinkql is a SQL workbench that runs in your browser. Open a CSV, Excel, Parquet or JSON file, write a query and get your results in milliseconds. The engine runs inside the tab, so your files never leave your computer: no account, no server, no upload.
 
-It's built for the exports operations teams live with, such as machine logs, ERP and MES extracts and sensor dumps of 1–2 million rows, and it comes with ready-made analyses for OEE, downtime and shift reporting.
+It's built for the exports teams live with, such as online-shop orders, website analytics, finance and CRM reports, application logs and sensor dumps of 1–2 million rows. It comes with ready-made analyses for revenue, conversion funnels, subscriptions, reconciliation, logistics and factory reporting.
 
 **[Try it at blinkql.karthik.nz](https://blinkql.karthik.nz/app/)**
 
@@ -32,8 +32,8 @@ It's built for the exports operations teams live with, such as machine logs, ERP
 - **Chart a result** as a bar, line, scatter, histogram or Pareto chart. Every chart has a text description and can be viewed as a table.
 - **Export** results as CSV, Parquet, Excel (.xlsx), JSON or NDJSON, and charts as PNG.
 - **Find past work** in the query history, and keep the queries you come back to as saved queries.
-- **Run analysis templates** for operations and logistics: OEE by machine, downtime Pareto, MTTR and MTBF, output by shift, reject rate, two-file reconciliation, data-quality checks, on-time delivery by carrier, delivery lead time by lane, and cost per kg by lane and carrier. Each maps itself to your columns, and you can adjust the mapping. See [Use Cases](https://github.com/Karthik-beta/Blinkql/wiki/Use-Cases) for examples.
-- **Learn on sample data**: a made-up factory's week and a quarter of its shipments, generated in the browser, and a three-step tour that takes you from sample data to a chart.
+- **Run analysis templates**: revenue by month, conversion funnel, and monthly recurring revenue and churn; two-file reconciliation and data-quality checks for any export; on-time delivery, lead time and cost per kg for logistics; and OEE, downtime Pareto, MTTR and MTBF, output by shift and reject rate for factory data. Each maps itself to your columns, and you can adjust the mapping. See [Use Cases](https://github.com/Karthik-beta/Blinkql/wiki/Use-Cases) for examples.
+- **Learn on sample data**: an online shop's orders, website events and software subscriptions, plus shipments and a factory's week, all made up and generated in the browser, and a three-step tour that takes you from sample data to a chart.
 - **Work from the keyboard** with the command palette (Ctrl+K, or ⌘K on a Mac) and a keyboard shortcut reference.
 - **Share a query** as a link that carries the SQL and chart settings, never the data.
 - **Work offline** once the app has loaded.

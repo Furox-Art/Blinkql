@@ -12,19 +12,22 @@
 <h2>Take the tour</h2>
 <p>Until you've run a query or taken the tour, the empty results area offers a three-step tour. Click <strong>Take the tour</strong>. A small panel opens in the corner, and each step has a button that does the step for you:</p>
 <ol>
-<li><strong>Load quality checks</strong> loads the sample table <code>quality_checks</code> and puts a query for each machine's reject rate in the editor.</li>
-<li><strong>Run the query</strong> runs it. The results show one row per machine.</li>
-<li><strong>Show as a chart</strong> draws the result as a bar chart of reject rate by machine. <strong>Done</strong> closes the tour.</li>
+<li><strong>Load shop orders</strong> loads the sample table <code>orders</code> and puts a query for each region's revenue in the editor.</li>
+<li><strong>Run the query</strong> runs it. The results show one row per region.</li>
+<li><strong>Show as a chart</strong> draws the result as a bar chart of revenue by region. <strong>Done</strong> closes the tour.</li>
 </ol>
 <p>You can do any step yourself instead, with the workbench's own buttons. To leave the tour early, click <strong>Skip tour</strong> or <strong>End tour</strong>, or press <kbd>Esc</kbd>. To take it again later, open the command palette with <kbd>Ctrl</kbd>+<kbd>K</kbd> (<kbd>⌘</kbd>+<kbd>K</kbd> on a Mac) and choose <strong>Take the tour</strong>.</p>
 
 <h2>Load sample data</h2>
-<p>Blinkql comes with sample data from a made-up factory: a week of production and a quarter of its shipments. The browser generates it, so nothing is downloaded. To load a sample, click <strong>Load sample data</strong> under the tables and pick one. Each sample becomes a table.</p>
+<p>Blinkql comes with made-up sample data: an online shop's orders and website events, a software company's subscriptions, and a factory's week of production and quarter of shipments. The browser generates it, so nothing is downloaded. To load a sample, click <strong>Load sample data</strong> under the tables and pick one. Each sample becomes a table.</p>
 <table>
 <thead>
 <tr><th scope="col">Sample</th><th scope="col">Table</th><th scope="col">What's in it</th></tr>
 </thead>
 <tbody>
+<tr><td>Shop orders</td><td><code>orders</code></td><td>A year of an online shop's orders: customer, date, region, total and whether it was returned.</td></tr>
+<tr><td>Website events</td><td><code>web_events</code></td><td>A month of the shop's website: page views, add-to-carts, checkouts and purchases by session.</td></tr>
+<tr><td>Subscriptions</td><td><code>subscriptions</code></td><td>Two years of a software company's subscriptions: plan, monthly price, start and cancellation.</td></tr>
 <tr><td>Machine telemetry</td><td><code>machine_telemetry</code></td><td>Parts made by 8 machines, minute by minute for a week, with planned and down time.</td></tr>
 <tr><td>Breakdown log</td><td><code>breakdowns</code></td><td>Each breakdown that week: the machine, the reason, and when it started and ended.</td></tr>
 <tr><td>Shift output</td><td><code>shift_output</code></td><td>Units reported by operators round the clock, night shifts included.</td></tr>
@@ -39,16 +42,16 @@
 </table>
 
 <h2>Run your first query</h2>
-<p>With <code>quality_checks</code> loaded, write a query in the editor. Clicking a table's name under <strong>Tables</strong> types it into the editor at the cursor.</p>
-<pre><code class="language-sql">SELECT machine_id, sum(rejected) AS rejected, sum(inspected) AS inspected
-FROM quality_checks
-GROUP BY machine_id
-ORDER BY rejected DESC</code></pre>
-<p>Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac), or click <strong>Run</strong>. The bar under the editor shows how many rows came back and how long the query took, for example <strong>8 rows in 40 ms</strong>, and the rows appear in the grid below it. If something's wrong with the query, a panel under the editor says what and where. <a href="/docs/write-queries/">Write queries</a> covers autocomplete, running part of a query and fixing errors.</p>
+<p>With <code>orders</code> loaded, write a query in the editor. Clicking a table's name under <strong>Tables</strong> types it into the editor at the cursor.</p>
+<pre><code class="language-sql">SELECT region, count(*) AS orders, sum(total) AS revenue
+FROM orders
+GROUP BY region
+ORDER BY revenue DESC</code></pre>
+<p>Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac), or click <strong>Run</strong>. The bar under the editor shows how many rows came back and how long the query took, for example <strong>7 rows in 40 ms</strong>, and the rows appear in the grid below it. If something's wrong with the query, a panel under the editor says what and where. <a href="/docs/write-queries/">Write queries</a> covers autocomplete, running part of a query and fixing errors.</p>
 
 <h2>Open your own file</h2>
 <p>Drag a CSV, TSV, Excel (.xlsx), Parquet or JSON file from your computer anywhere onto the workbench, or click <strong>Import files</strong>, the upload icon next to the <strong>Tables</strong> heading. The file becomes a table named after it, so <code>Line 3 output.csv</code> becomes <code>line_3_output</code>. The browser reads the file where it is, and nothing is uploaded. <a href="/docs/open-files/">Open files</a> covers every format, files on the web, and how Blinkql keeps your files between visits.</p>
 
 <h2>Come back later</h2>
 <p>When you open the workbench again in the same browser, the tables you opened from your computer or loaded as samples, your query history and your saved queries are still there. Tables you opened from a web address aren't kept, so open the address again. Once the workbench has loaded, it also works offline, and the status bar shows <strong>Offline</strong> while you have no connection. When a new version of Blinkql is available, the status bar says <strong>A new version of Blinkql is ready.</strong> Click <strong>Reload</strong> to start using it.</p>
-<p>From here, <a href="/docs/explore-results/">Explore results</a> shows how to work with the grid and charts, and <a href="/docs/templates/">Analysis templates</a> runs ready-made analyses such as OEE on the sample data or your own files.</p>
+<p>From here, <a href="/docs/explore-results/">Explore results</a> shows how to work with the grid and charts, and <a href="/docs/templates/">Analysis templates</a> runs ready-made analyses such as revenue by month on the sample data or your own files.</p>

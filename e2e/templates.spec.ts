@@ -75,15 +75,35 @@ test.describe("Templates", () => {
     expect(closeBox.y + closeBox.height).toBeLessThanOrEqual(box.y + box.height);
   });
 
-  for (const { title, chart } of [
-    { title: "On-time delivery by carrier", chart: /^Bar chart of avg\(on_time_pct\) by carrier/ },
-    { title: "Delivery lead time by lane", chart: /^Bar chart of avg\(p90_days\) by lane/ },
+  for (const { title, table, chart } of [
+    { title: "Revenue by month", table: "orders", chart: /^Line chart of sum\(revenue\) by month/ },
+    {
+      title: "Conversion funnel",
+      table: "web_events",
+      chart: /^Bar chart of sum\(sessions\) by step/,
+    },
+    {
+      title: "Monthly recurring revenue and churn",
+      table: "subscriptions",
+      chart: /^Line chart of sum\(mrr\) by month/,
+    },
+    {
+      title: "On-time delivery by carrier",
+      table: "shipments",
+      chart: /^Bar chart of avg\(on_time_pct\) by carrier/,
+    },
+    {
+      title: "Delivery lead time by lane",
+      table: "shipments",
+      chart: /^Bar chart of avg\(p90_days\) by lane/,
+    },
     {
       title: "Cost per kg by lane and carrier",
+      table: "shipments",
       chart: /^Bar chart of avg\(cost_per_kg\) by carrier/,
     },
   ]) {
-    test(`runs ${title} on the shipments sample`, async ({ page }) => {
+    test(`runs ${title} on the ${table} sample`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.goto("/app/");
       await expect(page.getByRole("status")).toHaveText(/^Engine ready/, {
@@ -94,7 +114,7 @@ test.describe("Templates", () => {
       await page.getByRole("button", { name: new RegExp(`^${title}`) }).click();
       const dialog = page.getByRole("dialog", { name: title });
       await dialog.getByRole("button", { name: "Load sample data" }).click();
-      await expect(dialog.getByLabel("Table")).toHaveValue("shipments", {
+      await expect(dialog.getByLabel("Table")).toHaveValue(table, {
         timeout: SAMPLE_TIMEOUT,
       });
 

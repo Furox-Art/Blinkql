@@ -42,7 +42,7 @@ async function toRunStep() {
   const user = userEvent.setup();
   render(<Tour />);
   act(() => startTour());
-  await user.click(screen.getByRole("button", { name: "Load quality checks" }));
+  await user.click(screen.getByRole("button", { name: "Load shop orders" }));
   await screen.findByRole("button", { name: "Run the query" });
   return user;
 }
@@ -74,7 +74,7 @@ describe("Tour", () => {
 
     expect(panel()).toHaveTextContent("Step 1 of 3");
     expect(screen.getByRole("heading", { name: "Load sample data" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Load quality checks" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Load shop orders" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Skip tour" })).toBeInTheDocument();
   });
 
@@ -86,15 +86,15 @@ describe("Tour", () => {
     act(() => startTour());
     expect(live).toHaveTextContent(/^Step 1 of 3: Load sample data\. /);
 
-    await userEvent.click(screen.getByRole("button", { name: "Load quality checks" }));
+    await userEvent.click(screen.getByRole("button", { name: "Load shop orders" }));
     expect(await screen.findByText(/^Step 2 of 3: Run a query\. /)).toBe(live);
   });
 
   it("loads a sample, puts a query in the editor and moves on", async () => {
     await toRunStep();
 
-    expect(samples.loadSample).toHaveBeenCalledWith("quality_checks");
-    expect(editor).toMatch(/FROM quality_checks/);
+    expect(samples.loadSample).toHaveBeenCalledWith("orders");
+    expect(editor).toMatch(/FROM orders/);
     expect(panel()).toHaveTextContent("Step 2 of 3");
     expect(screen.getByRole("button", { name: "Run the query" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "End tour" })).toBeInTheDocument();
@@ -106,22 +106,22 @@ describe("Tour", () => {
     render(<Tour />);
     act(() => startTour());
 
-    await user.click(screen.getByRole("button", { name: "Load quality checks" }));
+    await user.click(screen.getByRole("button", { name: "Load shop orders" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Couldn't load the sample: Engine failed to start",
     );
     expect(getTourStep()).toBe("load");
 
-    await user.click(screen.getByRole("button", { name: "Load quality checks" }));
+    await user.click(screen.getByRole("button", { name: "Load shop orders" }));
     expect(await screen.findByRole("button", { name: "Run the query" })).toBeInTheDocument();
   });
 
   it("runs the query in the editor and moves on when it finishes", async () => {
     const user = await toRunStep();
-    editor = "SELECT machine_id FROM quality_checks";
+    editor = "SELECT region FROM orders";
 
     await user.click(screen.getByRole("button", { name: "Run the query" }));
-    expect(queryRun.runQuery).toHaveBeenCalledWith("SELECT machine_id FROM quality_checks");
+    expect(queryRun.runQuery).toHaveBeenCalledWith("SELECT region FROM orders");
 
     act(() => queryRun.setRun({ state: "running", sql: editor, startedAt: 0 }));
     expect(screen.getByRole("button", { name: "Running…" })).toHaveAttribute(
@@ -166,9 +166,9 @@ describe("Tour", () => {
     expect(getChartPreset()).toEqual({
       sql: editor,
       type: "bar",
-      x: "machine_id",
-      y: "reject_rate_pct",
-      aggregate: "avg",
+      x: "region",
+      y: "revenue",
+      aggregate: "sum",
     });
     expect(panel()).toHaveTextContent(/chart settings/);
     expect(screen.queryByRole("button", { name: "End tour" })).not.toBeInTheDocument();

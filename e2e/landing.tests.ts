@@ -88,13 +88,15 @@ export function landingTests(colorScheme: "light" | "dark") {
       await page.goto("/");
 
       const templates = page.locator("section", { has: page.locator("#templates-title") });
-      await expect(templates.getByRole("listitem")).toHaveCount(10);
+      await expect(templates.getByRole("listitem")).toHaveCount(13);
       // General-purpose analyses first, production last.
       await expect(templates.getByRole("heading", { level: 3 })).toHaveText([
+        "Sales, website and subscriptions",
         "Reconciliation and data quality",
         "Logistics",
         "Production",
       ]);
+      await expect(templates).toContainText("Revenue by month");
       await expect(templates).toContainText("Data-quality checks for an import file");
       await expect(templates).toContainText("OEE by machine");
 

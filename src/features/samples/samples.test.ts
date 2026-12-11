@@ -25,6 +25,31 @@ async function value(sql: string): Promise<unknown> {
 }
 
 const columns: Record<string, Record<string, string>> = {
+  orders: {
+    order_id: "INTEGER",
+    customer_id: "VARCHAR",
+    ordered_at: "DATE",
+    region: "VARCHAR",
+    total: "DECIMAL(10,2)",
+    returned: "BOOLEAN",
+  },
+  web_events: {
+    session_id: "VARCHAR",
+    user_id: "VARCHAR",
+    event_time: "TIMESTAMP",
+    event: "VARCHAR",
+    page: "VARCHAR",
+    device: "VARCHAR",
+    country: "VARCHAR",
+  },
+  subscriptions: {
+    subscription_id: "VARCHAR",
+    customer: "VARCHAR",
+    plan: "VARCHAR",
+    monthly_price: "DECIMAL(10,2)",
+    started_on: "DATE",
+    cancelled_on: "DATE",
+  },
   machine_telemetry: {
     machine_id: "VARCHAR",
     minute_at: "TIMESTAMP",
@@ -120,6 +145,86 @@ describe("samples", () => {
         await value(`SELECT count(*) FROM ${name}`),
       );
     }
+  });
+
+  it("sell for a year to repeat customers, with growth, returns and a few missing regions", async () => {
+    const [shape] = await rows(`SELECT
+        count(*) AS orders,
+        count(DISTINCT order_id) AS ids,
+        count(DISTINCT customer_id) AS customers,
+        count(DISTINCT customer_id) FILTER (n > 1) AS repeat_customers,
+        min(ordered_at) AS first_ordered,
+        max(ordered_at) AS last_ordered,
+        count(DISTINCT date_trunc('month', ordered_at)) AS months,
+        avg(CASE WHEN region IS NULL THEN 1 ELSE 0 END) AS no_region,
+        avg(CASE WHEN returned THEN 1 ELSE 0 END) AS return_rate,
+        count(*) FILTER (total <= 0) AS impossible
+      FROM (SELECT *, count(*) OVER (PARTITION BY customer_id) AS n FROM orders)`);
+    expect(shape).toMatchObject({ orders: 20000n, ids: 20000n, months: 12n, impossible: 0n });
+    expect(shape?.first_ordered).toEqual(new Date("2025-01-01"));
+    expect(shape?.last_ordered).toEqual(new Date("2025-12-31"));
+    expect(Number(shape?.customers)).toBeGreaterThan(2000);
+    expect(Number(shape?.repeat_customers)).toBeGreaterThan(Number(shape?.customers) / 2);
+    expect(Number(shape?.no_region)).toBeGreaterThan(0.01);
+    expect(Number(shape?.no_region)).toBeLessThan(0.03);
+    expect(Number(shape?.return_rate)).toBeGreaterThan(0.03);
+    expect(Number(shape?.return_rate)).toBeLessThan(0.15);
+    const months = await rows(`SELECT count(*) AS n FROM orders
+      WHERE month(ordered_at) IN (1, 12) GROUP BY month(ordered_at) ORDER BY month(ordered_at)`);
+    expect(Number(months[1]?.n)).toBeGreaterThan(1.5 * Number(months[0]?.n));
+    expect(
+      await value(`SELECT count(*) FROM (SELECT customer_id FROM orders WHERE region IS NOT NULL
+        GROUP BY customer_id HAVING count(DISTINCT region) > 1)`),
+    ).toBe(0n);
+  });
+
+  it("lose website sessions at each step from page view to purchase", async () => {
+    const funnel = await rows(`SELECT event, count(DISTINCT session_id) AS sessions
+      FROM web_events GROUP BY event ORDER BY sessions DESC`);
+    expect(funnel.map((step) => step.event)).toEqual([
+      "page_view",
+      "add_to_cart",
+      "checkout",
+      "purchase",
+    ]);
+    const [visits, , , purchases] = funnel.map((step) => Number(step.sessions));
+    expect(visits).toBe(10000);
+    expect(purchases).toBeGreaterThan(500);
+    expect(purchases).toBeLessThan(2000);
+    // Every session that buys went through each step before it, in order.
+    expect(
+      await value(`SELECT count(*) FROM (
+        SELECT session_id,
+          min(event_time) FILTER (event = 'add_to_cart') AS cart,
+          min(event_time) FILTER (event = 'checkout') AS checkout,
+          min(event_time) FILTER (event = 'purchase') AS purchase
+        FROM web_events GROUP BY session_id)
+      WHERE purchase IS NOT NULL AND NOT (cart < checkout AND checkout < purchase)`),
+    ).toBe(0n);
+    const devices = await rows(`SELECT device,
+        count(DISTINCT session_id) FILTER (event = 'purchase') / count(DISTINCT session_id) AS rate
+      FROM web_events GROUP BY device ORDER BY rate`);
+    expect(devices.map((device) => device.device)).toEqual(["mobile", "tablet", "desktop"]);
+    expect(Number(await value("SELECT count(*) FROM web_events"))).toBeGreaterThan(20000);
+  });
+
+  it("start and cancel subscriptions over two years, cheaper plans churning more", async () => {
+    const [shape] = await rows(`SELECT
+        count(*) AS subscriptions,
+        min(started_on) AS first_started,
+        max(started_on) AS last_started,
+        max(cancelled_on) AS last_cancelled,
+        count(*) FILTER (cancelled_on IS NULL) AS active,
+        count(*) FILTER (cancelled_on <= started_on OR monthly_price <= 0) AS impossible
+      FROM subscriptions`);
+    expect(shape).toMatchObject({ subscriptions: 2000n, impossible: 0n });
+    expect(shape?.first_started).toEqual(new Date("2024-12-01"));
+    expect(shape?.last_started).toEqual(new Date("2026-11-30"));
+    expect(Number(shape?.active)).toBeGreaterThan(1000);
+    expect(Number(shape?.active)).toBeLessThan(1800);
+    const plans = await rows(`SELECT plan, avg(CASE WHEN cancelled_on IS NULL THEN 0 ELSE 1 END)
+        AS cancelled FROM subscriptions GROUP BY plan ORDER BY cancelled`);
+    expect(plans.map((plan) => plan.plan)).toEqual(["Business", "Team", "Starter"]);
   });
 
   it("give each machine a plausible OEE, ranked differently", async () => {
