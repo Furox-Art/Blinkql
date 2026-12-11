@@ -107,7 +107,9 @@ export function chartLabel(spec: ChartSpec): string {
 
 /** `sql` without its final semicolon and any comments after it, so it can be a subquery. */
 export function withoutFinalSemicolon(sql: string): string {
-  return sql.trim().replace(/;(\s|--[^\n]*|\/\*[\s\S]*?\*\/)*$/, "");
+  // Each comment can match only one way (a line comment runs to the end of its line, a block
+  // comment stops at its first */), so the match can't backtrack exponentially.
+  return sql.trim().replace(/;(\s|--[^\n]*(?![^\n])|\/\*(?:(?!\*\/)[\s\S])*\*\/)*$/, "");
 }
 
 function fromSource(source: string): string {

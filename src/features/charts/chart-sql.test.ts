@@ -14,6 +14,7 @@ import {
   lineSeriesSql,
   RAW_LINE_POINTS,
   SCATTER_POINTS,
+  withoutFinalSemicolon,
 } from "./chart-sql";
 
 // 10,000 readings from 7 machines, a day apart, with some temperatures missing.
@@ -319,6 +320,25 @@ describe("downsampling", () => {
     expect(downsampling("?downsample=sql")).toBe("sql");
     expect(downsampling("?downsample=nonsense")).toBe("sql");
     expect(downsampling("?a=1&downsample=client")).toBe("client");
+  });
+});
+
+describe("withoutFinalSemicolon", () => {
+  it("drops the final semicolon and the comments after it", () => {
+    expect(withoutFinalSemicolon("SELECT 1;")).toBe("SELECT 1");
+    expect(withoutFinalSemicolon("SELECT 1; -- a\n /* b; */ \n")).toBe("SELECT 1");
+    expect(withoutFinalSemicolon("SELECT 1;/**/--")).toBe("SELECT 1");
+    expect(withoutFinalSemicolon("SELECT 1 /* ; */")).toBe("SELECT 1 /* ; */");
+    expect(withoutFinalSemicolon("SELECT 1; -- a\nSELECT 2")).toBe("SELECT 1; -- a\nSELECT 2");
+  });
+
+  it.each([
+    ["line comments", `SELECT 1;${"--".repeat(18)}\nx`],
+    ["block comments", `SELECT 1;/*${"*//*".repeat(24)}*/x`],
+  ])("returns at once when the semicolon is followed by many %s and then SQL", (_, sql) => {
+    const start = performance.now();
+    expect(withoutFinalSemicolon(sql)).toBe(sql);
+    expect(performance.now() - start).toBeLessThan(100);
   });
 });
 
