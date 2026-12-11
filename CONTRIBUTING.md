@@ -71,6 +71,14 @@ Releases are automated. [release-please](https://github.com/googleapis/release-p
 
 Changes that are hard to reverse, such as a new core dependency or a change to how data flows or is stored, need an [Architecture Decision Record](https://github.com/Karthik-beta/Blinkql/wiki/Architecture-Decision-Records). Start with a discussion, then add the ADR in your pull request.
 
+## Dependencies
+
+Fewer dependencies means less to audit and less to download, so a new one has to earn its place:
+
+- **Choosing.** Prefer the browser platform, then a dependency already in the project, then a new one. A new runtime dependency needs a reason in the pull request (what it replaces or enables, its size, licence, maintenance and security record) and an ADR if it's a core part of the app. Licences must be compatible with MIT.
+- **Getting.** pnpm installs exactly what `pnpm-lock.yaml` records (`pnpm install --frozen-lockfile` in CI), and GitHub Actions are pinned to full commit SHAs.
+- **Tracking.** Dependabot proposes updates weekly, waiting a few days after each release, and opens security updates as soon as an advisory affects us. CI, CodeQL and [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/Karthik-beta/Blinkql) run on every change, and `pnpm audit` should report no known vulnerabilities.
+
 ## Pull request checklist
 
 - [ ] Tests added or updated for behaviour changes
