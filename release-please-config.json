@@ -1,5 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "signoff": "Karthik Parameshwara <karthikparam10@gmail.com>",
   "packages": {
     ".": {
       "release-type": "node",
