@@ -19,7 +19,7 @@
   <li>Use <kbd>↑</kbd> and <kbd>↓</kbd> to move through the list.</li>
   <li>Press <kbd>Enter</kbd> to run the command, or <kbd>Esc</kbd> to close the palette.</li>
 </ol>
-<p>A command that can't run yet stays in the list but is dimmed. For example, the export commands wait until a query has finished. Commands with a shortcut show it next to them. For example, <strong>Run query</strong> is <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac) and <strong>Cancel query</strong> is <kbd>Esc</kbd>.</p>
+<p>A command that can't run yet stays in the list but is dimmed. For example, the export commands wait until a query succeeds with at least one row. <strong>Always</strong> in the table below means the palette never disables the command, not that it always has something to act on. Commands with a shortcut show it next to them. For example, <strong>Run query</strong> is <kbd>Ctrl</kbd>+<kbd>Enter</kbd> (<kbd>⌘</kbd>+<kbd>Enter</kbd> on a Mac) and <strong>Cancel query</strong> is <kbd>Esc</kbd>.</p>
 <table>
   <thead><tr><th scope="col">Command</th><th scope="col">Available</th></tr></thead>
   <tbody>
@@ -33,12 +33,18 @@
     <tr><td>Previous query tab</td><td>When there's more than one tab</td></tr>
     <tr><td>Show table</td><td>Always</td></tr>
     <tr><td>Show chart</td><td>Always</td></tr>
-    <tr><td>Export as CSV</td><td>After a query has finished</td></tr>
-    <tr><td>Export as Parquet</td><td>After a query has finished</td></tr>
-    <tr><td>Export as HTML report</td><td>After a query has finished</td></tr>
-    <tr><td>Share query</td><td>After a query has finished</td></tr>
+    <tr><td>Export as CSV</td><td>After a query succeeds with at least one row</td></tr>
+    <tr><td>Export as Parquet</td><td>After a query succeeds with at least one row</td></tr>
+    <tr><td>Export as Excel</td><td>After a query succeeds with at least one row</td></tr>
+    <tr><td>Export as JSON</td><td>After a query succeeds with at least one row</td></tr>
+    <tr><td>Export as NDJSON</td><td>After a query succeeds with at least one row</td></tr>
+    <tr><td>Export as HTML report</td><td>After a query succeeds with at least one row</td></tr>
+    <tr><td>Share query</td><td>After a query succeeds</td></tr>
     <tr><td>Browse templates</td><td>Always</td></tr>
+    <tr><td>Group and summarise</td><td>Always</td></tr>
+    <tr><td>Combine tables</td><td>Always</td></tr>
     <tr><td>Import files</td><td>Always</td></tr>
+    <tr><td>Paste table</td><td>Always</td></tr>
     <tr><td>Load sample data: Shop orders, and one command for each other sample</td><td>Until that sample is loaded</td></tr>
     <tr><td>Take the tour</td><td>Always</td></tr>
     <tr><td>Restart engine</td><td>Always</td></tr>
